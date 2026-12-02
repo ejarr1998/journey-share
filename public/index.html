@@ -166,6 +166,7 @@
   .track { position: absolute; inset: 0; display: flex; will-change: transform; }
   .slide { position: relative; flex: 0 0 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
   .slide .holder { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; transform-origin: center; will-change: transform; }
+  .viewer img, .viewer video { -webkit-user-drag: none; user-select: none; }
   .slide img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; object-fit: contain; display: block; }
   .slide img.low { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(8px); transform: scale(1.02); }
   .slide img.full { position: relative; z-index: 1; opacity: 0; transition: opacity .2s; }
@@ -184,9 +185,20 @@
   .viewer-bottom .film { pointer-events: auto; }
   .viewer.is-video .viewer-bottom { display: none; }
   .viewer.is-video .viewer-top { background: linear-gradient(rgba(0,0,0,.5), transparent); }
-  .slide video { position: relative; z-index: 2; touch-action: auto; }
-  .viewer-top [data-full] { display: none; }
-  .viewer.is-video .viewer-top [data-full] { display: grid; }
+
+  .vwrap { position: relative; width: 100%; height: 100%; display: grid; place-items: center; background: #000; }
+  .vwrap video { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+  .vbig { position: absolute; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: rgba(20,25,37,.55); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity .2s, transform .2s var(--ease); pointer-events: none; }
+  .vbig svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+  .vwrap.is-playing .vbig { opacity: 0; transform: scale(.9); }
+  .vbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 36px 14px calc(env(safe-area-inset-bottom) + 12px); background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; transition: opacity .25s, transform .25s var(--ease); }
+  .viewer.is-calm .vbar { opacity: 0; transform: translateY(10px); pointer-events: none; }
+  .vbar button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+  .vbar button svg { width: 22px; height: 22px; }
+  .vbar .vplay svg { fill: currentColor; stroke: none; }
+  .vbar time { flex: none; min-width: 84px; font-size: 13px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.88); text-align: center; }
+  .vbar input { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: none; }
+  .vwrap:fullscreen { width: 100vw; height: 100vh; }
   @media (hover: none) { .nav { display: none; } }
 
   /* Ended or missing */
@@ -220,6 +232,10 @@
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
     gift: '<svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1zm0 0c1.5-3 5-3 5-1s-3 1-5 1z"/></svg>',
     hourglass: '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+    sound: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    mute: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+    expand: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   };
   const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -509,7 +525,7 @@
     viewer.setAttribute('aria-modal', 'true');
     viewer.setAttribute('aria-label', 'Photo viewer');
     viewer.innerHTML = `      <div class="stage"><div class="track"></div></div>
-      <div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span class="count"></span><button type="button" class="icon" data-full aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<span class="icon"></span>'}</div>
+      <div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span class="count"></span>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<span class="icon"></span>'}</div>
       <button type="button" class="nav prev" aria-label="Previous">${icons.left}</button><button type="button" class="nav next" aria-label="Next">${icons.right}</button>
       <div class="viewer-bottom"><div class="caption"></div><div class="film">${items.map((m, i) => `<button type="button" data-i="${i}" style="--c:${esc(m.color || '#222')}" aria-label="Go to ${i + 1}"><img alt="" loading="lazy" src="${small(m)}"></button>`).join('')}</div></div>`;
     document.body.appendChild(viewer);
@@ -535,9 +551,12 @@
       const node = document.createElement('div');
       node.className = 'slide';
       if (item.kind === 'video') {
-        node.innerHTML = `<video src="${url(item.path)}" ${item.posterPath ? `poster="${url(item.posterPath)}"` : ''} controls playsinline preload="metadata" controlslist="nodownload"></video>`;
+        node.innerHTML = `<div class="vwrap"><video src="${url(item.path)}" ${item.posterPath ? `poster="${url(item.posterPath)}"` : ''} playsinline preload="metadata"></video>
+          <span class="vbig" aria-hidden="true">${icons.play}</span>
+          <div class="vbar"><button type="button" class="vplay" aria-label="Play">${icons.play}</button><time>0:00 / ${esc(duration(item.durationMs))}</time><input type="range" min="0" max="1000" value="0" aria-label="Seek"><button type="button" class="vmute" aria-label="Mute">${icons.sound}</button><button type="button" class="vfull" aria-label="Full screen">${icons.expand}</button></div></div>`;
+        wireVideo(node);
       } else {
-        node.innerHTML = `<div class="holder"><img class="low" alt="" src="${small(item)}"><img class="full" alt="" decoding="async" src="${url(item.path)}"><span class="spin"></span></div>`;
+        node.innerHTML = `<div class="holder"><img class="low" alt="" draggable="false" src="${small(item)}"><img class="full" alt="" draggable="false" decoding="async" src="${url(item.path)}"><span class="spin"></span></div>`;
         const full = node.querySelector('.full');
         const ready = () => full.classList.add('is-in');
         if (full.complete && full.naturalWidth) ready(); else full.addEventListener('load', ready, { once: true });
@@ -545,6 +564,41 @@
       made.set(i, node);
       return node;
     };
+    const clock = (t) => `${Math.floor((t || 0) / 60)}:${String(Math.floor((t || 0) % 60)).padStart(2, '0')}`;
+    function wireVideo(node) {
+      const wrap = node.querySelector('.vwrap');
+      const video = node.querySelector('video');
+      const play = node.querySelector('.vplay');
+      const seek = node.querySelector('input');
+      const time = node.querySelector('time');
+      const mute = node.querySelector('.vmute');
+      let seeking = false;
+      const paint = () => {
+        wrap.classList.toggle('is-playing', !video.paused);
+        play.innerHTML = video.paused ? icons.play : icons.pause;
+        play.setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
+        mute.innerHTML = video.muted ? icons.mute : icons.sound;
+      };
+      video.addEventListener('play', paint); video.addEventListener('pause', paint); video.addEventListener('volumechange', paint);
+      video.addEventListener('timeupdate', () => {
+        if (!seeking && video.duration) seek.value = String(Math.round((video.currentTime / video.duration) * 1000));
+        time.textContent = `${clock(video.currentTime)} / ${clock(video.duration)}`;
+      });
+      video.addEventListener('ended', () => { viewer.classList.remove('is-calm'); paint(); });
+      play.addEventListener('click', () => (video.paused ? video.play().catch(() => {}) : video.pause()));
+      mute.addEventListener('click', () => { video.muted = !video.muted; });
+      seek.addEventListener('input', () => { seeking = true; if (video.duration) { video.currentTime = (Number(seek.value) / 1000) * video.duration; time.textContent = `${clock(video.currentTime)} / ${clock(video.duration)}`; } });
+      seek.addEventListener('change', () => { seeking = false; });
+      node.querySelector('.vfull').addEventListener('click', () => {
+        if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+        if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
+        else video.webkitEnterFullscreen?.();
+      });
+      node.toggle = () => (video.paused ? video.play().catch(() => {}) : video.pause());
+    }
+    function startVideo(video) {
+      video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+    }
     function show(next) {
       index = Math.max(0, Math.min(items.length - 1, next));
       track.querySelectorAll('video').forEach((v) => v.pause());
@@ -565,7 +619,7 @@
       film.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.i) === index));
       film.querySelector('.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
       const video = track.children[1]?.querySelector('video');
-      if (video) video.play().catch(() => {});
+      if (video) startVideo(video);
       // Build the next two ahead of time so their photos are already there when you swipe.
       [index + 2, index - 2].forEach((i) => { if (items[i]) slide(i); });
     }
@@ -581,7 +635,13 @@
       track.addEventListener('transitionend', finish, { once: true });
       setTimeout(finish, 420);
     }
-    function close() {
+    let closed = false;
+    function close(fromHistory = false) {
+      if (closed) return;
+      closed = true;
+      removeEventListener('popstate', onBack);
+      if (!fromHistory && history.state?.viewer) history.back();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       removeEventListener('keydown', keys);
       track.querySelectorAll('video').forEach((v) => v.pause());
       viewer.classList.remove('is-open');
@@ -595,13 +655,11 @@
       else if (event.key === 'ArrowRight') go(1);
     };
     addEventListener('keydown', keys);
-    viewer.querySelector('[data-close]').addEventListener('click', close);
-    viewer.querySelector('[data-full]').addEventListener('click', () => {
-      const video = track.children[1]?.querySelector('video');
-      if (!video) return;
-      if (video.requestFullscreen) video.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
-      else video.webkitEnterFullscreen?.();
-    });
+    // Opening the viewer adds a step to the browser's history, so Back (or the phone's back swipe) closes it.
+    const onBack = () => close(true);
+    history.pushState({ viewer: true }, '');
+    addEventListener('popstate', onBack);
+    viewer.querySelector('[data-close]').addEventListener('click', () => close());
     viewer.querySelector('.prev').addEventListener('click', () => go(-1));
     viewer.querySelector('.next').addEventListener('click', () => go(1));
     film.addEventListener('click', (event) => { const b = event.target.closest('button'); if (b) show(Number(b.dataset.i)); });
@@ -611,7 +669,7 @@
     const pointers = new Map();
     let start = null; let axis = ''; let pinch = null; let lastTap = 0; let moved = false;
     stage.addEventListener('pointerdown', (event) => {
-      if (event.target.closest('video')) { start = null; return; }
+      if (event.target.closest('.vbar')) { start = null; return; }
       stage.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       moved = false;
@@ -663,6 +721,8 @@
         return;
       }
       lastTap = now;
+      // On a video, one tap plays or pauses and brings the controls back.
+      if (items[index].kind === 'video') { track.children[1]?.toggle?.(); viewer.classList.remove('is-calm'); lastTap = 0; return; }
       tapTimer = setTimeout(() => viewer.classList.toggle('is-calm'), 280);
     };
     let tapTimer = 0;
