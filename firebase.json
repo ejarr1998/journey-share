@@ -14,5 +14,5 @@
     ]
   },
   "firestore": { "rules": "firestore.rules" },
-  "storage": { "rules": "storage.rules" }
+  "storage": [{ "bucket": "journey-share-a35f9.firebasestorage.app", "rules": "storage.rules" }]
 }
