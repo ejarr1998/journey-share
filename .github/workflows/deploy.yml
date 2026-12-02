@@ -24,22 +24,34 @@ jobs:
         env:
           KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JOURNEY_SHARE_A35F9 }}
         run: printf '%s' "$KEY" > "$GOOGLE_APPLICATION_CREDENTIALS"
-      - name: Security rules
-        id: rules
+      - name: Database rules
+        id: firestore
         continue-on-error: true
         run: |
           set -o pipefail
-          npx --yes firebase-tools@14 deploy --only firestore:rules,storage --project "$PROJECT" --non-interactive 2>&1 | tee "$RUNNER_TEMP/rules.log"
+          npx --yes firebase-tools@14 deploy --only firestore:rules --project "$PROJECT" --non-interactive 2>&1 | tee "$RUNNER_TEMP/firestore.log"
+      - name: Storage rules
+        id: storage
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npx --yes firebase-tools@14 deploy --only storage --project "$PROJECT" --non-interactive 2>&1 | tee "$RUNNER_TEMP/storage.log"
       - name: Deploy report
         env:
-          RULES: ${{ steps.rules.outcome }}
+          FIRESTORE: ${{ steps.firestore.outcome }}
+          STORAGE: ${{ steps.storage.outcome }}
         run: |
           node -e '
             const fs = require("fs");
-            const log = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], "utf8") : "";
-            const tail = log.split("\n").filter(Boolean).slice(-25).join("\n").replace(/[A-Za-z0-9_-]{40,}/g, "…");
-            fs.writeFileSync("public/deploy.json", JSON.stringify({ commit: process.env.GITHUB_SHA, at: new Date().toISOString(), rules: process.env.RULES, rulesLog: process.env.RULES === "success" ? "" : tail }, null, 2));
-          ' "$RUNNER_TEMP/rules.log"
+            const tail = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "").split("\n").filter((line) => line && !/npm warn/.test(line)).slice(-15).join("\n").replace(/[A-Za-z0-9_-]{40,}/g, "…");
+            const { FIRESTORE, STORAGE, GITHUB_SHA, RUNNER_TEMP } = process.env;
+            fs.writeFileSync("public/deploy.json", JSON.stringify({
+              commit: GITHUB_SHA, at: new Date().toISOString(),
+              firestoreRules: FIRESTORE, storageRules: STORAGE,
+              firestoreLog: FIRESTORE === "success" ? "" : tail(RUNNER_TEMP + "/firestore.log"),
+              storageLog: STORAGE === "success" ? "" : tail(RUNNER_TEMP + "/storage.log"),
+            }, null, 2));
+          '
       - name: Site
         run: npx --yes firebase-tools@14 deploy --only hosting --project "$PROJECT" --non-interactive
       - name: Forget the key
