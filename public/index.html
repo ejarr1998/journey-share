@@ -199,6 +199,7 @@
   .vbar time { flex: none; min-width: 84px; font-size: 13px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.88); text-align: center; }
   .vbar input { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: none; }
   .vwrap:fullscreen { width: 100vw; height: 100vh; }
+  .viewer.is-full .vfull { display: none; }
   @media (hover: none) { .nav { display: none; } }
 
   /* Ended or missing */
@@ -640,6 +641,7 @@
       if (closed) return;
       closed = true;
       removeEventListener('popstate', onBack);
+      removeEventListener('fullscreenchange', onFullChange);
       if (!fromHistory && history.state?.viewer) history.back();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       removeEventListener('keydown', keys);
@@ -659,6 +661,13 @@
     const onBack = () => close(true);
     history.pushState({ viewer: true }, '');
     addEventListener('popstate', onBack);
+    const root = document.documentElement;
+    const canFull = Boolean(root.requestFullscreen) && document.fullscreenEnabled !== false;
+    // Leaving full screen with the phone's back gesture should close the viewer in the same step.
+    const onFullChange = () => { if (!document.fullscreenElement && !closed) close(); viewer.classList.toggle('is-full', Boolean(document.fullscreenElement)); };
+    if (canFull && !document.fullscreenElement) {
+      root.requestFullscreen({ navigationUI: 'hide' }).then(() => { viewer.classList.add('is-full'); addEventListener('fullscreenchange', onFullChange); }).catch(() => {});
+    }
     viewer.querySelector('[data-close]').addEventListener('click', () => close());
     viewer.querySelector('.prev').addEventListener('click', () => go(-1));
     viewer.querySelector('.next').addEventListener('click', () => go(1));
