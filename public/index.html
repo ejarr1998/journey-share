@@ -6,91 +6,189 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0e14">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Shared photos">
+<meta property="og:description" content="Photos shared with you from Journey.">
 <title>Shared photos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e14'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%236aa9f2' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%236aa9f2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="preconnect" href="https://firebasestorage.googleapis.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0b0e14; --raise: #141925; --raise-2: #1b2130; --line: rgba(255,255,255,.08);
-    --ink: #eef2f8; --dim: #9aa5b8; --faint: #6b7588; --accent: #6aa9f2; --accent-ink: #08111e;
-    --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --pad: clamp(16px, 4vw, 40px);
+    --bg: #0b0e14; --raise: #131823; --raise-2: #1a2030; --raise-3: #232a3c; --line: rgba(255,255,255,.07);
+    --ink: #eef2f8; --dim: #a3adbf; --faint: #6b7588; --accent: #6aa9f2; --accent-ink: #07101d; --accent-soft: rgba(106,169,242,.14);
+    --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --pad: clamp(16px, 4.2vw, 48px); --gap: 3px; --radius: 4px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  a { color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { color: inherit; -webkit-tap-highlight-color: transparent; }
   svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } html { scroll-behavior: auto; } }
 
-  .page { max-width: 1240px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) var(--pad) calc(env(safe-area-inset-bottom) + 120px); }
-  .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-  h1 { margin: 0; font: 400 clamp(32px, 7vw, 56px)/1.05 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
-  .meta { margin: 12px 0 0; color: var(--dim); font-size: 14px; }
-  .note { margin: 18px 0 0; max-width: 62ch; color: var(--ink); font: 400 17px/1.55 var(--serif); white-space: pre-wrap; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 26px; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 999px; background: var(--raise-2); color: var(--ink); font-weight: 500; font-size: 14px; text-decoration: none; }
+  /* Opening skeleton */
+  .skeleton { padding: calc(env(safe-area-inset-top) + 24px) var(--pad); }
+  .skeleton .hero-ghost { height: min(62vh, 560px); margin: 0 calc(var(--pad) * -1) 28px; background: linear-gradient(100deg, var(--raise) 40%, var(--raise-2) 50%, var(--raise) 60%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  .skeleton .line { height: 14px; border-radius: 7px; margin: 0 0 12px; background: var(--raise); }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+
+  /* Cover */
+  .hero { position: relative; height: min(72vh, 720px); min-height: 420px; overflow: hidden; background: var(--hero-color, var(--raise)); }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease), transform 2.4s var(--ease); }
+  .hero img.is-in { opacity: 1; transform: scale(1); }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,20,.35) 0%, rgba(11,14,20,0) 28%, rgba(11,14,20,.15) 52%, rgba(11,14,20,.92) 92%, var(--bg) 100%); }
+  .hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0 var(--pad) clamp(28px, 5vw, 56px); max-width: 1320px; margin: 0 auto; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  h1 { margin: 0; max-width: 18ch; font: 400 clamp(36px, 8.5vw, 76px)/1.02 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 0; color: var(--dim); font-size: 14.5px; }
+  .meta span + span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 14px 3px 0; border-radius: 50%; background: var(--faint); }
+  .rise { opacity: 0; transform: translateY(14px); animation: rise .9s var(--ease) forwards; }
+  .rise.d1 { animation-delay: .08s; } .rise.d2 { animation-delay: .16s; } .rise.d3 { animation-delay: .24s; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  .page { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad) calc(env(safe-area-inset-bottom) + 120px); }
+  .note { margin: 0 0 28px; max-width: 60ch; padding-left: 18px; border-left: 2px solid var(--accent); color: var(--ink); font: 400 clamp(17px, 2.2vw, 20px)/1.55 var(--serif); white-space: pre-wrap; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--raise-2); color: var(--ink); font-weight: 500; font-size: 14.5px; text-decoration: none; white-space: nowrap; transition: background .2s, transform .15s var(--ease); }
+  .pill:hover { background: var(--raise-3); }
+  .pill:active { transform: scale(.97); }
   .pill.is-primary { background: var(--accent); color: var(--accent-ink); }
-  .pill svg { width: 17px; height: 17px; }
+  .pill.is-primary:hover { background: #82b8f5; }
+  .pill svg { width: 18px; height: 18px; }
+  .pill small { color: inherit; opacity: .65; font-size: 12.5px; font-weight: 500; }
+  .pill[disabled] { opacity: .45; pointer-events: none; }
 
-  .grid { position: relative; }
-  .row { display: flex; gap: 4px; margin-bottom: 4px; }
-  .tile { position: relative; overflow: hidden; border-radius: 6px; background: var(--raise); flex: none; }
-  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
-  .tile img.is-in { opacity: 1; }
-  .tile .play { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px; background: rgba(8,12,20,.6); color: #fff; font-size: 12px; font-weight: 500; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  .tile .play svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
-  .tile .pick { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(8,12,20,.25); display: none; place-items: center; }
-  .selecting .tile .pick { display: grid; }
-  .tile.is-picked .pick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .tile.is-picked .pick svg { width: 14px; height: 14px; stroke-width: 3; }
-  .tile:not(.is-picked) .pick svg { display: none; }
-  .selecting .tile.is-picked img { transform: scale(.92); border-radius: 6px; }
-  .tile img { transition: opacity .3s, transform .15s; }
+  /* Sticky bar once the cover scrolls away */
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) var(--pad) 10px; background: rgba(11,14,20,.82); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px); border-bottom: 1px solid var(--line); transform: translateY(-110%); transition: transform .35s var(--ease); }
+  .topbar.is-shown { transform: none; }
+  .topbar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 17px/1.2 var(--serif); }
+  .icon-pill { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--raise-2); text-decoration: none; transition: background .2s; }
+  .icon-pill:hover { background: var(--raise-3); }
+  .icon-pill svg { width: 18px; height: 18px; }
 
-  .panel { margin: 0 0 22px; padding: 16px 18px; border-radius: 16px; background: var(--raise); }
-  .panel h2 { margin: 0 0 4px; font: 500 15px/1.4 var(--sans); }
+  /* Days and the grid */
+  .day { margin: 0 0 30px; }
+  .day h2 { position: sticky; top: calc(env(safe-area-inset-top) + 61px); z-index: 2; display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 6px 0; font: 500 16px/1.3 var(--sans); background: linear-gradient(var(--bg) 70%, transparent); }
+  .day h2 small { color: var(--faint); font-size: 13px; font-weight: 400; }
+  .row { display: flex; gap: var(--gap); margin-bottom: var(--gap); }
+  .tile { position: relative; flex: none; overflow: hidden; border-radius: var(--radius); background: var(--c, var(--raise)); isolation: isolate; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transform: scale(1.02); transition: opacity .5s var(--ease), transform .6s var(--ease); }
+  .tile img.is-in { opacity: 1; transform: none; }
+  @media (hover: hover) {
+    .tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 60%, rgba(0,0,0,.25)); opacity: 0; transition: opacity .25s; }
+    .tile:hover::after { opacity: 1; }
+    .tile:hover img.is-in { transform: scale(1.035); }
+  }
+  .badge { position: absolute; left: 8px; bottom: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 7px; border-radius: 999px; background: rgba(8,12,20,.55); color: #fff; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .badge svg { width: 11px; height: 11px; fill: currentColor; stroke: none; }
+  .check { position: absolute; top: 8px; right: 8px; z-index: 2; width: 26px; height: 26px; display: none; place-items: center; border-radius: 50%; border: 2px solid rgba(255,255,255,.92); background: rgba(8,12,20,.2); box-shadow: 0 1px 6px rgba(0,0,0,.35); transition: background .15s, border-color .15s, transform .15s var(--ease); }
+  .check svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+  .selecting .check { display: grid; }
+  .selecting .tile img { transition: transform .2s var(--ease), opacity .5s; }
+  .tile.is-picked .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); transform: scale(1.06); }
+  .tile.is-picked .check svg { opacity: 1; }
+  .selecting .tile.is-picked img { transform: scale(.9); border-radius: 6px; }
+  .selecting .tile.is-picked { background: var(--accent-soft); }
+
+  /* Answers to requests */
+  .panel { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 22px; padding: 16px 18px; border-radius: 18px; background: var(--raise); border: 1px solid var(--line); }
+  .panel > svg { margin-top: 2px; color: var(--accent); }
+  .panel h3 { margin: 0 0 2px; font: 500 15px/1.4 var(--sans); }
   .panel p { margin: 0; color: var(--dim); font-size: 14px; }
   .panel .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .panel .files .pill { min-height: 38px; font-size: 13.5px; }
+  .panel.is-ready { background: linear-gradient(135deg, rgba(106,169,242,.16), var(--raise) 60%); border-color: rgba(106,169,242,.25); }
 
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px var(--pad) calc(env(safe-area-inset-bottom) + 12px); background: rgba(11,14,20,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
-  .bar span { flex: 1; color: var(--dim); font-size: 14px; }
+  .foot { display: grid; justify-items: center; gap: 6px; margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; text-align: center; }
+  .foot strong { color: var(--dim); font-weight: 500; }
 
-  .message { min-height: 70vh; display: grid; place-content: center; text-align: center; gap: 10px; padding: 0 var(--pad); }
-  .message h1 { font-size: clamp(28px, 6vw, 40px); }
-  .message p { margin: 0 auto; max-width: 38ch; color: var(--dim); }
+  /* Choosing photos */
+  .choose { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 25; display: flex; align-items: center; gap: 8px; width: min(560px, calc(100% - 24px)); padding: 8px 8px 8px 18px; border-radius: 999px; background: rgba(26,32,48,.92); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.45); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); transform: translate(-50%, 140%); visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
+  .choose.is-shown { transform: translate(-50%, 0); visibility: visible; transition: transform .35s var(--ease); }
+  .choose span { flex: 1; min-width: 0; color: var(--dim); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .choose span strong { color: var(--ink); font-weight: 600; }
+  .choose .pill { min-height: 40px; padding: 0 14px; }
 
-  .viewer { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .viewer-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px; background: linear-gradient(rgba(0,0,0,.55), transparent); }
-  .viewer-top span { flex: 1; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; font-variant-numeric: tabular-nums; }
-  .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #fff; text-decoration: none; }
-  .icon:hover { background: rgba(255,255,255,.1); }
-  .stage { position: relative; flex: 1; overflow: hidden; }
+  /* Sheets */
+  .sheet-wrap { position: fixed; inset: 0; z-index: 70; display: grid; align-items: end; justify-items: center; background: rgba(0,0,0,0); transition: background .3s; }
+  .sheet-wrap.is-open { background: rgba(0,0,0,.6); }
+  .sheet { width: min(520px, 100%); max-height: 92vh; overflow: auto; padding: 10px var(--pad) calc(env(safe-area-inset-bottom) + 24px); border-radius: 24px 24px 0 0; background: var(--raise); box-shadow: 0 -10px 40px rgba(0,0,0,.4); transform: translateY(100%); transition: transform .38s var(--ease); }
+  .sheet-wrap.is-open .sheet { transform: none; }
+  .sheet .grab { width: 38px; height: 5px; margin: 0 auto 18px; border-radius: 3px; background: var(--raise-3); }
+  @media (min-width: 700px) { .sheet-wrap { align-items: center; } .sheet { border-radius: 24px; padding-top: 26px; transform: translateY(24px) scale(.98); opacity: 0; transition: transform .3s var(--ease), opacity .3s; } .sheet-wrap.is-open .sheet { opacity: 1; } .sheet .grab { display: none; } }
+  .sheet h2 { margin: 0 0 8px; font: 400 28px/1.15 var(--serif); }
+  .sheet > p { margin: 0 0 18px; color: var(--dim); font-size: 14.5px; }
+  .sheet .strip { display: flex; gap: 6px; margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; }
+  .sheet .strip img { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 10px; background: var(--raise-2); }
+  .field { margin: 0 0 14px; }
+  .field label { display: block; margin: 0 0 6px; color: var(--dim); font-size: 13px; font-weight: 500; }
+  .field input, .field textarea { width: 100%; padding: 13px 15px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; transition: border-color .2s, box-shadow .2s; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .field textarea { min-height: 88px; resize: vertical; }
+  .sheet .buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+  .error { color: #ff9b8f; font-size: 14px; margin: 0 0 12px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 80; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 500; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); transform: translate(-50%, 160%); transition: transform .4s var(--ease); }
+  .toast.is-shown { transform: translate(-50%, 0); }
+  .toast svg { width: 18px; height: 18px; color: #1f7a3d; stroke-width: 2.4; }
+
+  /* Viewer */
+  .viewer { position: fixed; inset: 0; z-index: 60; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .25s; }
+  .viewer.is-open { opacity: 1; }
+  .viewer-glow { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(50px) saturate(1.2); opacity: .35; transition: background-image .4s; }
+  .viewer-top, .viewer-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 0 10px; transition: opacity .25s, transform .25s var(--ease); }
+  .viewer-top { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 24px; background: linear-gradient(rgba(0,0,0,.6), transparent); }
+  .viewer-bottom { bottom: 0; flex-direction: column; align-items: stretch; gap: 10px; padding-top: 40px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+  .viewer.is-calm .viewer-top { opacity: 0; transform: translateY(-12px); pointer-events: none; }
+  .viewer.is-calm .viewer-bottom { opacity: 0; transform: translateY(12px); pointer-events: none; }
+  .viewer-top .count { flex: 1; text-align: center; color: rgba(255,255,255,.85); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .caption { padding: 0 8px; color: rgba(255,255,255,.88); font-size: 14px; text-align: center; }
+  .caption small { display: block; color: rgba(255,255,255,.55); font-size: 12.5px; }
+  .film { display: flex; gap: 4px; justify-content: safe center; overflow-x: auto; padding: 2px 4px; scrollbar-width: none; }
+  .film::-webkit-scrollbar { display: none; }
+  .film button { width: 40px; height: 52px; flex: none; overflow: hidden; border-radius: 6px; opacity: .5; background: var(--c, #222); transition: opacity .2s, width .25s var(--ease); }
+  .film button.is-on { width: 64px; opacity: 1; }
+  .film img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @media (max-width: 600px) { .film { display: none; } }
+  .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #fff; text-decoration: none; transition: background .2s; }
+  .icon:hover { background: rgba(255,255,255,.12); }
+  .stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
   .track { position: absolute; inset: 0; display: flex; will-change: transform; }
-  .slide { flex: 0 0 100%; height: 100%; display: grid; place-items: center; }
-  .slide img, .slide video { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-  .slide video { width: 100%; height: 100%; background: #000; }
-  .nav { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(20,25,37,.6); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .nav.prev { left: 16px; } .nav.next { right: 16px; }
+  .slide { position: relative; flex: 0 0 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
+  .slide .holder { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; transform-origin: center; will-change: transform; }
+  .slide img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; object-fit: contain; display: block; }
+  .slide img.low { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(8px); transform: scale(1.02); }
+  .slide img.full { opacity: 0; transition: opacity .35s; }
+  .slide img.full.is-in { opacity: 1; }
+  .slide img.full.is-in + .spin { display: none; }
+  .slide video { width: 100vw; height: 100vh; height: 100dvh; object-fit: contain; background: transparent; }
+  .spin { position: absolute; width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.2); border-top-color: #fff; animation: spin .8s linear infinite; opacity: 0; animation-delay: .4s; animation-fill-mode: forwards; }
+  @keyframes spin { from { opacity: 1; } to { transform: rotate(360deg); opacity: 1; } }
+  .nav { position: absolute; top: 50%; z-index: 3; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: rgba(26,32,48,.55); color: #fff; transform: translateY(-50%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background .2s, opacity .25s; }
+  .nav:hover { background: rgba(26,32,48,.85); }
+  .nav.prev { left: 20px; } .nav.next { right: 20px; }
+  .viewer.is-calm .nav { opacity: 0; pointer-events: none; }
   @media (hover: none) { .nav { display: none; } }
 
-  .sheet-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: grid; align-items: end; justify-items: center; }
-  .sheet { width: min(560px, 100%); padding: 22px var(--pad) calc(env(safe-area-inset-bottom) + 22px); border-radius: 22px 22px 0 0; background: var(--raise); }
-  @media (min-width: 700px) { .sheet-wrap { align-items: center; } .sheet { border-radius: 22px; } }
-  .sheet h2 { margin: 0 0 6px; font: 400 26px/1.15 var(--serif); }
-  .sheet p { margin: 0 0 16px; color: var(--dim); font-size: 14px; }
-  .sheet label { display: block; margin: 0 0 6px; color: var(--dim); font-size: 13px; }
-  .sheet input, .sheet textarea { width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
-  .sheet textarea { min-height: 84px; resize: vertical; }
-  .sheet .row-end { display: flex; justify-content: flex-end; gap: 10px; }
-  .error { color: #ff9b8f; font-size: 14px; margin: 0 0 12px; }
-  .foot { margin-top: 36px; color: var(--faint); font-size: 13px; text-align: center; }
+  /* Ended or missing */
+  .message { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px var(--pad); text-align: center; }
+  .message .mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 20px; background: var(--raise-2); color: var(--accent); }
+  .message .mark svg { width: 28px; height: 28px; }
+  .message h1 { font-size: clamp(30px, 6vw, 42px); }
+  .message p { margin: 0; max-width: 36ch; color: var(--dim); }
 </style>
 </head>
 <body>
-<main class="page" id="app"><div class="message"><p>Opening…</p></div></main>
+<main id="app"><div class="skeleton" aria-hidden="true"><div class="hero-ghost"></div><div class="line" style="width:40%"></div><div class="line" style="width:65%"></div></div></main>
 
 <script>
 (() => {
@@ -99,6 +197,7 @@
   const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
   const app = document.getElementById('app');
   const token = (location.pathname.match(/^\/s\/([A-Za-z0-9_-]{20,64})\/?$/) || [])[1] || '';
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const icons = {
     download: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>',
@@ -107,8 +206,11 @@
     right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    spark: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
-    stack: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 4h8"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    gift: '<svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1zm0 0c1.5-3 5-3 5-1s-3 1-5 1z"/></svg>',
+    hourglass: '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>',
+    link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   };
   const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -126,104 +228,164 @@
     return null;
   }
   const fields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, value(v)]));
-  const fileUrl = (bucket, path) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media`;
+  let bucket = '';
+  const url = (path) => (path ? `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media` : '');
+  const small = (item) => url(item.thumbPath || item.posterPath || item.path);
 
-  function message(title, body) {
-    document.title = title;
-    app.innerHTML = `<div class="message"><h1>${esc(title)}</h1><p>${esc(body)}</p></div>`;
-  }
-
-  const longDate = (iso) => new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
-  const eventLabel = (day) => {
-    if (!day) return '';
-    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T12:00:00` : day);
-    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' }).format(date);
-  };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const duration = (ms) => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  // Times are the local time the photo was taken, so they are read as written, never shifted.
+  const taken = (local) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local || '') ? new Date(`${local.slice(0, 19)}`) : null);
+  const fmt = (options) => new Intl.DateTimeFormat(undefined, options);
+  const dayTitle = (date) => fmt({ weekday: 'long', month: 'long', day: 'numeric', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).format(date);
+  const timeOf = (date) => fmt({ hour: 'numeric', minute: '2-digit' }).format(date);
+  const longDate = (iso) => fmt({ weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
+  const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86_400_000));
+
+  function message(title, body, icon = icons.hourglass) {
+    document.title = title;
+    app.innerHTML = `<div class="message"><div class="mark rise">${icon}</div><h1 class="rise d1">${esc(title)}</h1><p class="rise d2">${esc(body)}</p></div>`;
+  }
+  function toast(text) {
+    const node = document.createElement('div');
+    node.className = 'toast';
+    node.setAttribute('role', 'status');
+    node.innerHTML = `${icons.check}<span>${esc(text)}</span>`;
+    document.body.appendChild(node);
+    requestAnimationFrame(() => node.classList.add('is-shown'));
+    setTimeout(() => { node.classList.remove('is-shown'); setTimeout(() => node.remove(), 500); }, 3200);
+  }
 
   // The requests this phone has sent for this link, so it can show the answers when they come.
   const askedKey = `journey-asked:${token}`;
   const asked = () => { try { return JSON.parse(localStorage.getItem(askedKey) || '[]'); } catch { return []; } };
-  const remember = (id) => { try { localStorage.setItem(askedKey, JSON.stringify([...new Set([...asked(), id])])); } catch { /* private mode: the answer is just not remembered */ } };
+  const remember = (id) => { try { localStorage.setItem(askedKey, JSON.stringify([...new Set([...asked(), id])])); } catch { /* private browsing: the answer is just not remembered */ } };
 
   let share = null;
   let selecting = false;
   const picked = new Set();
 
   async function load() {
-    if (!token) return message('Shared photos', 'Open the link you were sent to see the photos.');
+    if (!token) return message('Shared photos', 'Open the link you were sent to see the photos.', icons.link);
     let response;
-    try { response = await fetch(`${DB}/shares/${token}`); } catch { return message('No connection', 'Check your connection and try again.'); }
-    if (response.status === 403 || response.status === 404) return message('This link has ended', 'Shared photos stay here for two weeks. Ask for a new link if you still need them.');
-    if (!response.ok) return message('Something went wrong', 'Please try again in a moment.');
+    try { response = await fetch(`${DB}/shares/${token}`); } catch { return message('No connection', 'Check your connection, then try again.', icons.link); }
+    if (response.status === 403 || response.status === 404) return message('This link has ended', 'Shared photos stay up for two weeks. Ask for a new link if you still need them.');
+    if (!response.ok) return message('Something went wrong', 'Please try again in a moment.', icons.link);
     share = fields((await response.json()).fields);
     share.media = (share.media || []).filter((item) => item && item.path);
+    bucket = share.bucket;
     render();
     void checkRequests();
+  }
+
+  // Photos taken on different days are grouped under their day, in the order they were shared.
+  function groups() {
+    const days = new Map();
+    share.media.forEach((item, index) => {
+      const date = taken(item.takenAt);
+      const key = date ? item.takenAt.slice(0, 10) : 'other';
+      if (!days.has(key)) days.set(key, { date, items: [] });
+      days.get(key).items.push(index);
+    });
+    return [...days.values()];
   }
 
   function render() {
     const photos = share.media.filter((m) => m.kind !== 'video').length;
     const videos = share.media.length - photos;
-    const counts = [photos ? plural(photos, 'photo', 'photos') : '', videos ? plural(videos, 'video', 'videos') : ''].filter(Boolean).join(', ');
-    const when = eventLabel(share.eventDate);
+    const sections = groups();
+    const dated = sections.filter((s) => s.date);
+    const span = dated.length ? (dated.length === 1 ? dayTitle(dated[0].date) : `${fmt({ month: 'short', day: 'numeric' }).format(dated[0].date)} – ${fmt({ month: 'short', day: 'numeric', year: 'numeric' }).format(dated[dated.length - 1].date)}`) : '';
+    const cover = share.media.find((m) => m.kind !== 'video') || share.media[0];
+    const left = daysLeft(share.expiresAt);
+    const canSaveAll = share.allowDownloads && share.zipPath;
     document.title = share.title || 'Shared photos';
+
     app.innerHTML = `
-      <p class="eyebrow">${esc(share.from ? `From ${share.from}` : 'Shared with you')}</p>
-      <h1>${esc(share.title)}</h1>
-      <p class="meta">${esc([when, counts].filter(Boolean).join(' · '))}</p>
-      ${share.description ? `<p class="note">${esc(share.description)}</p>` : ''}
-      <div class="actions">
-        ${share.allowDownloads && share.zipPath ? `<a class="pill is-primary" href="${fileUrl(share.bucket, share.zipPath)}">${icons.download} Save all</a>` : ''}
-        ${share.allowOriginalRequests ? `<button type="button" class="pill" id="ask">${icons.spark} Ask for full quality</button>` : ''}
+      <header class="hero" style="--hero-color:${esc(cover?.color || '#131823')}">
+        ${cover ? `<img alt="" src="${small(cover)}" data-full="${cover.kind === 'video' ? '' : url(cover.path)}">` : ''}
+        <div class="hero-text">
+          <p class="eyebrow rise"><i></i>${esc(share.from ? `From ${share.from}` : 'Shared with you')}</p>
+          <h1 class="rise d1">${esc(share.title)}</h1>
+          <p class="meta rise d2">${[span, [photos ? plural(photos, 'photo', 'photos') : '', videos ? plural(videos, 'video', 'videos') : ''].filter(Boolean).join(' and ')].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</p>
+        </div>
+      </header>
+      <div class="topbar" id="topbar"><strong>${esc(share.title)}</strong>
+        ${share.allowOriginalRequests ? `<button type="button" class="icon-pill" data-ask aria-label="Ask for full quality">${icons.spark}</button>` : ''}
+        ${canSaveAll ? `<a class="icon-pill" href="${url(share.zipPath)}" aria-label="Save all">${icons.download}</a>` : ''}
       </div>
-      <div id="answers"></div>
-      <div class="grid" id="grid"></div>
-      <p class="foot">Here until ${esc(longDate(share.expiresAt))}</p>
-      <div class="bar" id="bar" hidden><span id="bar-text"></span><button type="button" class="pill" id="bar-cancel">Cancel</button><button type="button" class="pill is-primary" id="bar-go">Ask</button></div>`;
-    document.getElementById('ask')?.addEventListener('click', () => setSelecting(true));
-    document.getElementById('bar-cancel').addEventListener('click', () => setSelecting(false));
-    document.getElementById('bar-go').addEventListener('click', () => picked.size && openAsk());
+      <div class="page">
+        ${share.description ? `<p class="note rise d3">${esc(share.description)}</p>` : ''}
+        <div class="actions rise d3">
+          ${canSaveAll ? `<a class="pill is-primary" href="${url(share.zipPath)}">${icons.download} Save all <small>${share.media.length}</small></a>` : ''}
+          ${share.allowOriginalRequests ? `<button type="button" class="pill" data-ask>${icons.spark} Ask for full quality</button>` : ''}
+        </div>
+        <div id="answers"></div>
+        <div id="grid">${sections.map((section, i) => `<section class="day" data-section="${i}">${sections.length > 1 && section.date ? `<h2>${esc(dayTitle(section.date))} <small>${plural(section.items.length, 'item', 'items')}</small></h2>` : ''}<div class="rows"></div></section>`).join('')}</div>
+        <footer class="foot">${icons.clock}<span><strong>${left <= 1 ? 'Last day to save these' : `${left} days left`}</strong> · here until ${esc(longDate(share.expiresAt))}</span><span>Shared privately from Journey</span></footer>
+      </div>
+      <div class="choose" id="choose" role="region" aria-label="Choose photos"><span id="choose-text"></span><button type="button" class="pill" id="choose-all">Select all</button><button type="button" class="pill" id="choose-cancel">Cancel</button><button type="button" class="pill is-primary" id="choose-go">Next</button></div>`;
+
+    const hero = app.querySelector('.hero img');
+    if (hero) {
+      hero.onload = () => {
+        hero.classList.add('is-in');
+        if (hero.dataset.full) { const full = new Image(); full.onload = () => { hero.src = full.src; }; full.src = hero.dataset.full; hero.dataset.full = ''; }
+      };
+    }
+    app.querySelectorAll('[data-ask]').forEach((button) => button.addEventListener('click', () => setSelecting(true)));
+    document.getElementById('choose-cancel').addEventListener('click', () => setSelecting(false));
+    document.getElementById('choose-all').addEventListener('click', () => { share.media.forEach((m) => picked.add(m.id)); markPicked(); });
+    document.getElementById('choose-go').addEventListener('click', () => picked.size && openAsk());
+
+    const topbar = document.getElementById('topbar');
+    const heroBox = app.querySelector('.hero');
+    new IntersectionObserver(([entry]) => topbar.classList.toggle('is-shown', !entry.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(heroBox);
     layout();
   }
 
-  // Justified rows: every photo keeps its shape, rows fill the width, nothing is cropped much.
+  // Justified rows: every photo keeps its shape and rows run edge to edge.
   let lastWidth = 0;
   function layout() {
     const grid = document.getElementById('grid');
     if (!grid) return;
     const width = grid.clientWidth;
     lastWidth = width;
-    const gap = 4;
-    const target = width < 600 ? 150 : width < 1000 ? 210 : 260;
-    const ratio = (m) => (m.width && m.height ? Math.max(0.4, Math.min(3, m.width / m.height)) : 1);
-    const rows = [];
-    let row = [];
-    let sum = 0;
-    share.media.forEach((item, index) => {
-      row.push(index); sum += ratio(item);
-      if ((width - gap * (row.length - 1)) / sum <= target) { rows.push({ row, sum, full: true }); row = []; sum = 0; }
+    const gap = 3;
+    const target = width < 520 ? 140 : width < 900 ? 200 : 250;
+    const ratio = (m) => (m.width && m.height ? Math.max(0.5, Math.min(2.6, m.width / m.height)) : 1);
+    let order = 0;
+    groups().forEach((section, s) => {
+      const rows = [];
+      let row = []; let sum = 0;
+      section.items.forEach((index) => {
+        row.push(index); sum += ratio(share.media[index]);
+        if ((width - gap * (row.length - 1)) / sum <= target) { rows.push({ row, sum, full: true }); row = []; sum = 0; }
+      });
+      if (row.length) rows.push({ row, sum, full: false });
+      grid.querySelector(`[data-section="${s}"] .rows`).innerHTML = rows.map(({ row, sum, full }) => {
+        const inner = width - gap * (row.length - 1);
+        const height = full ? inner / sum : Math.min(target * 1.15, inner / sum);
+        let used = 0;
+        return `<div class="row">${row.map((index, i) => {
+          const item = share.media[index];
+          // The last tile in a full row takes the rounding leftovers, so the edge is straight.
+          const w = full && i === row.length - 1 ? Math.max(1, inner - used) : Math.floor(height * ratio(item));
+          used += w;
+          order += 1;
+          return `<button type="button" class="tile${picked.has(item.id) ? ' is-picked' : ''}" data-index="${index}" style="width:${w}px;height:${Math.round(height)}px;--c:${esc(item.color || '#131823')}" aria-label="${item.kind === 'video' ? 'Play video' : 'Open photo'} ${index + 1} of ${share.media.length}">
+            <img alt="" loading="${order <= 16 ? 'eager' : 'lazy'}" decoding="async" src="${small(item)}" onload="this.classList.add('is-in')">
+            ${item.kind === 'video' ? `<span class="badge">${icons.play}${esc(duration(item.durationMs))}</span>` : ''}
+            <span class="check" aria-hidden="true">${icons.check}</span></button>`;
+        }).join('')}</div>`;
+      }).join('');
     });
-    if (row.length) rows.push({ row, sum, full: false });
-    grid.innerHTML = rows.map(({ row, sum, full }) => {
-      const height = full ? (width - gap * (row.length - 1)) / sum : Math.min(target, (width - gap * (row.length - 1)) / sum);
-      return `<div class="row">${row.map((index) => {
-        const item = share.media[index];
-        const w = Math.floor(height * ratio(item));
-        const cover = item.kind === 'video' ? item.posterPath : item.path;
-        return `<button type="button" class="tile ${picked.has(item.id) ? 'is-picked' : ''}" data-index="${index}" style="width:${w}px;height:${Math.round(height)}px" aria-label="${item.kind === 'video' ? 'Play video' : 'Open photo'} ${index + 1}">
-          ${cover ? `<img alt="" loading="${index < 12 ? 'eager' : 'lazy'}" decoding="async" src="${fileUrl(share.bucket, cover)}" onload="this.classList.add('is-in')">` : ''}
-          ${item.kind === 'video' ? `<span class="play">${icons.play}${esc(duration(item.durationMs))}</span>` : ''}
-          <span class="pick" aria-hidden="true">${icons.check}</span></button>`;
-      }).join('')}</div>`;
-    }).join('');
     grid.querySelectorAll('.tile').forEach((tile) => tile.addEventListener('click', () => {
-      const item = share.media[Number(tile.dataset.index)];
-      if (!selecting) return openViewer(Number(tile.dataset.index));
-      picked.has(item.id) ? picked.delete(item.id) : picked.add(item.id);
-      tile.classList.toggle('is-picked', picked.has(item.id));
-      updateBar();
+      const index = Number(tile.dataset.index);
+      if (!selecting) return openViewer(index);
+      const id = share.media[index].id;
+      picked.has(id) ? picked.delete(id) : picked.add(id);
+      markPicked();
     }));
   }
   let resizeTimer = 0;
@@ -233,43 +395,52 @@
     selecting = on;
     if (!on) picked.clear();
     app.classList.toggle('selecting', on);
-    document.getElementById('bar').hidden = !on;
-    document.querySelectorAll('.tile.is-picked').forEach((tile) => { if (!on) tile.classList.remove('is-picked'); });
-    updateBar();
+    document.getElementById('choose').classList.toggle('is-shown', on);
+    if (on) document.getElementById('grid').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    markPicked();
   }
-  function updateBar() {
-    const text = document.getElementById('bar-text');
+  function markPicked() {
+    document.querySelectorAll('.tile').forEach((tile) => tile.classList.toggle('is-picked', picked.has(share.media[Number(tile.dataset.index)].id)));
+    const text = document.getElementById('choose-text');
     if (!text) return;
-    text.textContent = picked.size ? `${plural(picked.size, 'photo', 'photos')} chosen` : 'Tap the ones you want in full quality';
-    document.getElementById('bar-go').disabled = !picked.size;
-    document.getElementById('bar-go').style.opacity = picked.size ? '1' : '.5';
+    text.innerHTML = picked.size ? `<strong>${picked.size}</strong> chosen` : 'Tap the ones you want';
+    document.getElementById('choose-go').disabled = !picked.size;
+    document.getElementById('choose-all').hidden = picked.size === share.media.length;
+  }
+
+  function sheet(html) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap';
+    wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add('is-open'));
+    const close = () => { wrap.classList.remove('is-open'); setTimeout(() => wrap.remove(), 380); };
+    wrap.addEventListener('click', (event) => { if (event.target === wrap || event.target.closest('[data-close]')) close(); });
+    return { wrap, close };
   }
 
   function openAsk() {
-    const wrap = document.createElement('div');
-    wrap.className = 'sheet-wrap';
-    wrap.innerHTML = `<form class="sheet" novalidate>
+    const chosen = share.media.filter((m) => picked.has(m.id));
+    const { wrap, close } = sheet(`<form novalidate>
       <h2>Ask for full quality</h2>
-      <p>${esc(share.from || 'They')} will get your request. Nothing is sent until they say yes, and the full-size ${picked.size === 1 ? 'copy shows' : 'copies show'} up right here.</p>
-      <label for="ask-name">Your name</label><input id="ask-name" maxlength="80" autocomplete="name" required>
-      <label for="ask-note">A note (optional)</label><textarea id="ask-note" maxlength="500"></textarea>
+      <p>${esc(share.from || 'They')} will see your request. When they say yes, the full-size ${chosen.length === 1 ? 'file appears' : 'files appear'} right here on this page.</p>
+      <div class="strip">${chosen.slice(0, 12).map((m) => `<img alt="" src="${small(m)}">`).join('')}</div>
+      <div class="field"><label for="ask-name">Your name</label><input id="ask-name" maxlength="80" autocomplete="name" required></div>
+      <div class="field"><label for="ask-note">A note <span style="color:var(--faint)">(optional)</span></label><textarea id="ask-note" maxlength="500" placeholder="For printing, a frame…"></textarea></div>
       <p class="error" hidden></p>
-      <div class="row-end"><button type="button" class="pill" data-close>Cancel</button><button type="submit" class="pill is-primary">Send request</button></div></form>`;
-    document.body.appendChild(wrap);
-    const close = () => wrap.remove();
-    wrap.addEventListener('click', (event) => { if (event.target === wrap || event.target.closest('[data-close]')) close(); });
+      <div class="buttons"><button type="button" class="pill" data-close>Cancel</button><button type="submit" class="pill is-primary">Send request</button></div></form>`);
     const form = wrap.querySelector('form');
     const name = form.querySelector('#ask-name');
     try { name.value = localStorage.getItem('journey-name') || ''; } catch { /* fine */ }
-    setTimeout(() => name.focus(), 50);
+    setTimeout(() => (name.value ? form.querySelector('#ask-note') : name).focus({ preventScroll: true }), 400);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const error = form.querySelector('.error');
-      if (!name.value.trim()) { error.textContent = 'Add your name so they know who is asking.'; error.hidden = false; return; }
+      if (!name.value.trim()) { error.textContent = 'Add your name so they know who is asking.'; error.hidden = false; name.focus(); return; }
       const button = form.querySelector('[type=submit]');
       button.disabled = true; button.textContent = 'Sending…';
       const body = { fields: {
-        mediaIds: { arrayValue: { values: [...picked].map((id) => ({ stringValue: id })) } },
+        mediaIds: { arrayValue: { values: chosen.map((m) => ({ stringValue: m.id })) } },
         name: { stringValue: name.value.trim().slice(0, 80) },
         note: { stringValue: form.querySelector('#ask-note').value.trim().slice(0, 500) },
         status: { stringValue: 'pending' },
@@ -282,15 +453,18 @@
         try { localStorage.setItem('journey-name', name.value.trim()); } catch { /* fine */ }
         close();
         setSelecting(false);
-        void checkRequests();
+        toast('Request sent');
+        await checkRequests();
+        document.getElementById('answers').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       } catch {
-        error.textContent = 'That did not send. Please try again.'; error.hidden = false;
+        error.textContent = 'That did not send. Check your connection and try again.'; error.hidden = false;
         button.disabled = false; button.textContent = 'Send request';
       }
     });
   }
 
-  // Show what happened to anything this phone asked for.
+  // Show what happened to anything this phone asked for, and keep checking while one is waiting.
+  let polling = 0;
   async function checkRequests() {
     const box = document.getElementById('answers');
     if (!box) return;
@@ -300,64 +474,90 @@
       try { const r = await fetch(`${DB}/shares/${token}/requests/${id}`); return r.ok ? { id, ...fields((await r.json()).fields) } : null; } catch { return null; }
     }))).filter(Boolean);
     box.innerHTML = answers.map((answer) => {
-      const count = plural((answer.mediaIds || []).length, 'photo', 'photos');
+      const count = (answer.mediaIds || []).length;
       if (answer.status === 'approved') {
-        const files = (answer.originals || []).map((file, i) => `<a class="pill" href="${fileUrl(share.bucket, file.path)}">${icons.download} ${esc(file.fileName || `Photo ${i + 1}`)}</a>`).join('');
-        return `<section class="panel"><h2>Your full-quality ${(answer.mediaIds || []).length === 1 ? 'copy is' : 'copies are'} ready</h2><p>Saved until ${esc(longDate(share.expiresAt))}.</p><div class="files">${files}</div></section>`;
+        const files = (answer.originals || []).map((file, i) => `<a class="pill" href="${url(file.path)}">${icons.download} ${esc(file.fileName || `Photo ${i + 1}`)}</a>`).join('');
+        return `<section class="panel is-ready">${icons.gift}<div><h3>Your full-quality ${count === 1 ? 'photo is' : 'photos are'} ready</h3><p>Save ${count === 1 ? 'it' : 'them'} before ${esc(longDate(share.expiresAt))}.</p><div class="files">${files}</div></div></section>`;
       }
-      if (answer.status === 'declined') return `<section class="panel"><h2>Not this time</h2><p>Your request for ${count} was not approved.</p></section>`;
-      return `<section class="panel"><h2>Request sent</h2><p>Waiting for ${esc(share.from || 'them')} to say yes to ${count}. You can close this page and come back.</p></section>`;
+      if (answer.status === 'declined') return `<section class="panel">${icons.close}<div><h3>Not this time</h3><p>Your request for ${plural(count, 'photo', 'photos')} was not approved.</p></div></section>`;
+      return `<section class="panel">${icons.clock}<div><h3>Request sent</h3><p>Waiting for ${esc(share.from || 'them')} to say yes to ${plural(count, 'photo', 'photos')}. You can close this page and come back later.</p></div></section>`;
     }).join('');
-    if (answers.some((a) => a.status === 'pending')) setTimeout(() => void checkRequests(), 30_000);
+    clearTimeout(polling);
+    if (answers.some((a) => a.status === 'pending')) polling = setTimeout(() => void checkRequests(), 20_000);
   }
 
-  // The viewer: swipe or use the arrows, pull down or press Escape to close.
-  function openViewer(start) {
-    let index = start;
+  // The viewer: swipe, arrows or keys to move; pinch or double-tap to zoom; pull down or Escape to close.
+  function openViewer(first) {
     const items = share.media;
+    let index = first;
     const viewer = document.createElement('div');
     viewer.className = 'viewer';
     viewer.setAttribute('role', 'dialog');
     viewer.setAttribute('aria-modal', 'true');
-    viewer.innerHTML = `<div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span></span>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<i class="icon"></i>'}</div>
-      <div class="stage"><div class="track"></div><button type="button" class="nav prev" aria-label="Previous">${icons.left}</button><button type="button" class="nav next" aria-label="Next">${icons.right}</button></div>`;
+    viewer.setAttribute('aria-label', 'Photo viewer');
+    viewer.innerHTML = `<div class="viewer-glow"></div>
+      <div class="stage"><div class="track"></div></div>
+      <div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span class="count"></span>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<span class="icon"></span>'}</div>
+      <button type="button" class="nav prev" aria-label="Previous">${icons.left}</button><button type="button" class="nav next" aria-label="Next">${icons.right}</button>
+      <div class="viewer-bottom"><div class="caption"></div><div class="film">${items.map((m, i) => `<button type="button" data-i="${i}" style="--c:${esc(m.color || '#222')}" aria-label="Go to ${i + 1}"><img alt="" loading="lazy" src="${small(m)}"></button>`).join('')}</div></div>`;
     document.body.appendChild(viewer);
     document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => viewer.classList.add('is-open'));
     const track = viewer.querySelector('.track');
-    const counter = viewer.querySelector('.viewer-top span');
+    const glow = viewer.querySelector('.viewer-glow');
+    const count = viewer.querySelector('.count');
+    const caption = viewer.querySelector('.caption');
     const save = viewer.querySelector('[data-save]');
+    const film = viewer.querySelector('.film');
+
+    let zoom = { scale: 1, x: 0, y: 0 };
+    const holder = () => track.children[1]?.querySelector('.holder');
+    const applyZoom = (animate) => { const h = holder(); if (!h) return; h.style.transition = animate ? 'transform .28s var(--ease)' : 'none'; h.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`; };
+    const resetZoom = (animate) => { zoom = { scale: 1, x: 0, y: 0 }; applyZoom(animate); };
 
     const slide = (i) => {
       const item = items[i];
       if (!item) return '<div class="slide"></div>';
-      const src = fileUrl(share.bucket, item.path);
-      return item.kind === 'video'
-        ? `<div class="slide"><video src="${src}" ${item.posterPath ? `poster="${fileUrl(share.bucket, item.posterPath)}"` : ''} controls playsinline preload="metadata"></video></div>`
-        : `<div class="slide"><img src="${src}" alt="" decoding="async"></div>`;
+      if (item.kind === 'video') return `<div class="slide"><video src="${url(item.path)}" ${item.posterPath ? `poster="${url(item.posterPath)}"` : ''} controls playsinline preload="metadata"></video></div>`;
+      return `<div class="slide"><div class="holder"><img class="low" alt="" src="${small(item)}"><img class="full" alt="" decoding="async" src="${url(item.path)}" onload="this.classList.add('is-in')"><span class="spin"></span></div></div>`;
     };
     function show(next) {
       index = Math.max(0, Math.min(items.length - 1, next));
+      track.querySelectorAll('video').forEach((v) => v.pause());
       track.innerHTML = slide(index - 1) + slide(index) + slide(index + 1);
       track.style.transition = 'none';
       track.style.transform = 'translateX(-100%)';
-      counter.textContent = `${index + 1} of ${items.length}`;
-      if (save) save.href = fileUrl(share.bucket, items[index].path);
+      zoom = { scale: 1, x: 0, y: 0 };
+      const item = items[index];
+      glow.style.backgroundImage = `url("${small(item)}")`;
+      count.textContent = `${index + 1} of ${items.length}`;
+      const date = taken(item.takenAt);
+      caption.innerHTML = date ? `${esc(dayTitle(date))}<small>${esc(timeOf(date))}</small>` : '';
+      if (save) save.href = url(item.path);
       viewer.querySelector('.prev').style.visibility = index > 0 ? 'visible' : 'hidden';
       viewer.querySelector('.next').style.visibility = index < items.length - 1 ? 'visible' : 'hidden';
-      const video = track.children[1].querySelector('video');
+      film.querySelectorAll('button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.i) === index));
+      film.querySelector('.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      const video = track.children[1]?.querySelector('video');
       if (video) video.play().catch(() => {});
+      // Warm up the next photo so swiping never waits.
+      [index + 1, index + 2].forEach((i) => { if (items[i] && items[i].kind !== 'video') { const pre = new Image(); pre.src = url(items[i].path); } });
     }
     function go(step) {
       const next = index + step;
-      if (next < 0 || next >= items.length) { track.style.transition = 'transform .25s ease'; track.style.transform = 'translateX(-100%)'; return; }
-      track.style.transition = 'transform .25s ease';
+      resetZoom(false);
+      if (next < 0 || next >= items.length) { track.style.transition = 'transform .3s var(--ease)'; track.style.transform = 'translateX(-100%)'; return; }
+      track.style.transition = reduceMotion ? 'none' : 'transform .32s var(--ease)';
       track.style.transform = `translateX(${-100 - step * 100}%)`;
-      track.addEventListener('transitionend', () => show(next), { once: true });
+      if (reduceMotion) show(next); else track.addEventListener('transitionend', () => show(next), { once: true });
     }
     function close() {
       removeEventListener('keydown', keys);
+      track.querySelectorAll('video').forEach((v) => v.pause());
+      viewer.classList.remove('is-open');
       document.body.style.overflow = '';
-      viewer.remove();
+      setTimeout(() => viewer.remove(), 250);
+      document.querySelector(`.tile[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' });
     }
     const keys = (event) => {
       if (event.key === 'Escape') close();
@@ -368,31 +568,72 @@
     viewer.querySelector('[data-close]').addEventListener('click', close);
     viewer.querySelector('.prev').addEventListener('click', () => go(-1));
     viewer.querySelector('.next').addEventListener('click', () => go(1));
+    film.addEventListener('click', (event) => { const b = event.target.closest('button'); if (b) show(Number(b.dataset.i)); });
 
-    // Touch: sideways moves between photos, downwards closes. Video controls keep their own taps.
-    let startX = 0; let startY = 0; let dx = 0; let dy = 0; let axis = ''; let dragging = false;
+    // Gestures. One finger: swipe sideways to move, down to close, or pan when zoomed. Two fingers: pinch.
     const stage = viewer.querySelector('.stage');
+    const pointers = new Map();
+    let start = null; let axis = ''; let pinch = null; let lastTap = 0; let moved = false;
     stage.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' || event.target.closest('video')) return;
-      dragging = true; axis = ''; dx = dy = 0; startX = event.clientX; startY = event.clientY;
+      if (event.target.closest('video')) return;
+      stage.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      moved = false;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: zoom.scale, x: zoom.x, y: zoom.y };
+        start = null;
+      } else if (pointers.size === 1) {
+        start = { x: event.clientX, y: event.clientY, zx: zoom.x, zy: zoom.y }; axis = '';
+      }
     });
     stage.addEventListener('pointermove', (event) => {
-      if (!dragging) return;
-      dx = event.clientX - startX; dy = event.clientY - startY;
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch && pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        zoom.scale = Math.max(1, Math.min(5, pinch.scale * Math.hypot(a.x - b.x, a.y - b.y) / pinch.distance));
+        applyZoom(false); moved = true; return;
+      }
+      if (!start) return;
+      const dx = event.clientX - start.x; const dy = event.clientY - start.y;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (zoom.scale > 1.01) { zoom.x = start.zx + dx; zoom.y = start.zy + dy; applyZoom(false); return; }
       if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       if (axis === 'x') { track.style.transition = 'none'; track.style.transform = `translateX(calc(-100% + ${dx}px))`; }
-      if (axis === 'y' && dy > 0) { track.style.transition = 'none'; track.style.transform = `translate(-100%, ${dy}px)`; viewer.style.background = `rgba(0,0,0,${Math.max(0.3, 1 - dy / 400)})`; }
+      if (axis === 'y' && dy > 0) { track.style.transition = 'none'; track.style.transform = `translate(-100%, ${dy}px) scale(${Math.max(0.85, 1 - dy / 1500)})`; viewer.style.background = `rgba(0,0,0,${Math.max(0.2, 1 - dy / 350)})`; viewer.classList.add('is-calm'); }
+      start.dx = dx; start.dy = dy;
     });
-    const end = () => {
-      if (!dragging) return;
-      dragging = false;
+    const end = (event) => {
+      pointers.delete(event.pointerId);
+      if (pinch) { if (pointers.size < 2) { pinch = null; if (zoom.scale < 1.05) resetZoom(true); } return; }
+      if (!start) return;
+      const { dx = 0, dy = 0 } = start;
+      start = null;
+      if (zoom.scale > 1.01) return;
       viewer.style.background = '';
-      if (axis === 'x' && Math.abs(dx) > Math.min(90, stage.clientWidth * 0.18)) go(dx < 0 ? 1 : -1);
-      else if (axis === 'y' && dy > 110) close();
-      else { track.style.transition = 'transform .2s ease'; track.style.transform = 'translateX(-100%)'; }
+      if (axis === 'x' && Math.abs(dx) > Math.min(80, stage.clientWidth * 0.16)) return go(dx < 0 ? 1 : -1);
+      if (axis === 'y' && dy > 100) return close();
+      if (axis) { track.style.transition = 'transform .3s var(--ease)'; track.style.transform = 'translateX(-100%)'; viewer.classList.remove('is-calm'); return; }
+      if (moved) return;
+      // A tap: two quick taps zoom in or out, one tap hides or shows the controls.
+      const now = Date.now();
+      if (now - lastTap < 280) {
+        lastTap = 0;
+        clearTimeout(tapTimer);
+        if (items[index].kind === 'video') return;
+        if (zoom.scale > 1) resetZoom(true);
+        else { const r = stage.getBoundingClientRect(); zoom = { scale: 2.5, x: (r.width / 2 - (event.clientX - r.left)) * 1.5, y: (r.height / 2 - (event.clientY - r.top)) * 1.5 }; applyZoom(true); }
+        return;
+      }
+      lastTap = now;
+      tapTimer = setTimeout(() => viewer.classList.toggle('is-calm'), 280);
     };
+    let tapTimer = 0;
     stage.addEventListener('pointerup', end);
     stage.addEventListener('pointercancel', end);
+    let lastWheel = 0;
+    stage.addEventListener('wheel', (event) => { if (Math.abs(event.deltaX) > 30 && Math.abs(event.deltaX) > Math.abs(event.deltaY)) { event.preventDefault(); if (Date.now() - lastWheel > 600) { lastWheel = Date.now(); go(event.deltaX > 0 ? 1 : -1); } } }, { passive: false });
     show(index);
   }
 
