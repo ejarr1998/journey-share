@@ -3,7 +3,7 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],
     "cleanUrls": true,
-    "rewrites": [{ "source": "/s/**", "destination": "/index.html" }],
+    "rewrites": [{ "source": "/s/**", "destination": "/index.html" }, { "source": "/tv/**", "destination": "/tv.html" }],
     "headers": [
       { "source": "**", "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },

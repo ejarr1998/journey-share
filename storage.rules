@@ -8,5 +8,8 @@ service firebase.storage {
     match /shares/{token}/{file=**} {
       allow get: if request.time < timestamp.value(int(resource.metadata.expiresAtMs));
     }
+    match /frames/{code}/{file=**} {
+      allow get: if request.time < timestamp.value(int(resource.metadata.expiresAtMs));
+    }
   }
 }

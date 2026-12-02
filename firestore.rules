@@ -12,6 +12,11 @@ service cloud.firestore {
       return share(token).revoked == false && share(token).expiresAt > request.time;
     }
 
+    // The TV slideshow: one record per TV code, readable only by exact code, only while it is on.
+    match /frames/{code} {
+      allow get: if resource.data.revoked == false && resource.data.expiresAt > request.time;
+    }
+
     match /shares/{token} {
       allow get: if resource.data.revoked == false && resource.data.expiresAt > request.time;
 

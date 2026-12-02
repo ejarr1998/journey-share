@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Journey on TV</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e14'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%236aa9f2' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%236aa9f2'/%3E%3C/svg%3E">
+<style>
+  /* Written for TV browsers, some of them years old: no newer CSS, no newer JavaScript. */
+  html, body { margin: 0; height: 100%; background: #000; color: #eef2f8; font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; overflow: hidden; cursor: none; }
+  .layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity 2s ease; }
+  .layer.is-on { opacity: 1; }
+  .glow { position: absolute; top: -5%; left: -5%; width: 110%; height: 110%; background-size: cover; background-position: center; opacity: .55; }
+  .shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.35); }
+  .photo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: contain; background-repeat: no-repeat; background-position: center; transform: scale(1); transition: transform 14s linear; }
+  .layer.is-on .photo { transform: scale(1.05); }
+  .caption { position: absolute; left: 5vw; bottom: 6vh; z-index: 3; opacity: 0; transition: opacity 1.2s ease 1s; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .layer.is-on .caption { opacity: 1; }
+  .caption strong { display: block; font-size: 3.2vw; font-weight: 600; letter-spacing: -.02em; }
+  .caption span { display: block; margin-top: .4vw; font-size: 1.6vw; color: rgba(238,242,248,.82); }
+  .clock { position: absolute; top: 5vh; right: 5vw; z-index: 4; font-size: 1.8vw; font-weight: 500; color: rgba(238,242,248,.8); text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+  .hint { position: absolute; left: 50%; top: 6vh; z-index: 5; padding: 1vw 2vw; border-radius: 3vw; background: rgba(20,25,37,.85); font-size: 1.5vw; white-space: nowrap; transform: translateX(-50%); transition: opacity .8s; }
+  .hint.is-gone { opacity: 0; }
+  .paused { position: absolute; right: 5vw; bottom: 6vh; z-index: 4; font-size: 1.5vw; color: rgba(238,242,248,.8); }
+  .screen { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-pack: center; justify-content: center; text-align: center; background: #0b0e14; cursor: auto; }
+  .screen h1 { margin: 0 0 1.2vw; font-size: 3.4vw; font-weight: 600; letter-spacing: -.02em; }
+  .screen p { margin: 0 0 2.4vw; font-size: 1.6vw; color: #a3adbf; }
+  .screen input { width: 26vw; padding: 1.2vw 1.6vw; border: .2vw solid #2a3246; border-radius: 1.4vw; background: #131823; color: #eef2f8; font-size: 3vw; font-weight: 600; letter-spacing: .3vw; text-align: center; text-transform: uppercase; outline: none; }
+  .screen input:focus { border-color: #6aa9f2; }
+  .screen button { display: block; margin: 2vw auto 0; padding: 1vw 3vw; border: 0; border-radius: 3vw; background: #6aa9f2; color: #07101d; font-size: 1.8vw; font-weight: 600; }
+  .screen .error { color: #ff9b8f; }
+  .keep { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<video class="keep" id="keep" src="/keepawake.mp4" muted loop playsinline autoplay></video>
+<script>
+(function () {
+  'use strict';
+  var PROJECT = 'journey-share-a35f9';
+  var DB = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+  var SHOW_FOR = 12000;
+  var app = document.getElementById('app');
+  var match = location.pathname.match(/^\/tv\/([A-Za-z0-9]{4}-?[A-Za-z0-9]{4})\/?$/);
+  var code = match ? normal(match[1]) : '';
+  var frame = null;
+  var order = [];
+  var position = 0;
+  var timer = 0;
+  var paused = false;
+  var layers = [];
+  var front = 0;
+
+  function normal(value) {
+    var plain = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    return plain.length === 8 ? plain.slice(0, 4) + '-' + plain.slice(4) : plain;
+  }
+  function store(key, value) { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; } }
+  function esc(text) { return String(text == null ? '' : text).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function value(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(value);
+    if ('mapValue' in v) return fields(v.mapValue.fields);
+    return null;
+  }
+  function fields(f) { var out = {}; Object.keys(f || {}).forEach(function (k) { out[k] = value(f[k]); }); return out; }
+  function fileUrl(path) { return 'https://firebasestorage.googleapis.com/v0/b/' + frame.bucket + '/o/' + encodeURIComponent(path) + '?alt=media'; }
+
+  // No code yet: ask for it once. The TV remembers it after that.
+  function askForCode(message) {
+    clearTimeout(timer);
+    app.innerHTML = '<div class="screen"><form id="form"><h1>Journey on TV</h1><p class="' + (message ? 'error' : '') + '">' + esc(message || 'Type the TV code from Journey with the remote.') + '</p>' +
+      '<input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"><button type="submit">Start</button></form></div>';
+    var input = document.getElementById('code');
+    input.value = code;
+    input.addEventListener('input', function () { var n = normal(input.value); if (n.length === 9) input.value = n; });
+    setTimeout(function () { input.focus(); }, 200);
+    document.getElementById('form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var next = normal(input.value);
+      if (next.length !== 9) return;
+      location.href = '/tv/' + next;
+    });
+  }
+
+  function load(first) {
+    var request = new XMLHttpRequest();
+    request.open('GET', DB + '/frames/' + code);
+    request.onload = function () {
+      if (request.status === 403 || request.status === 404) {
+        store('journey-tv-code', '');
+        return askForCode('That code is not working. It may have been changed in Journey.');
+      }
+      if (request.status !== 200) { if (first) askForCode('Could not reach the photos. Check the TV is online, then try again.'); return; }
+      var next = fields(JSON.parse(request.responseText).fields);
+      next.photos = (next.photos || []).filter(function (p) { return p && p.path; });
+      if (!next.photos.length) { if (first) askForCode('There are no photos yet. Add some in Journey first.'); return; }
+      store('journey-tv-code', code);
+      var fresh = !frame;
+      frame = next;
+      order = shuffle(frame.photos.map(function (p, i) { return i; }));
+      if (fresh) start();
+    };
+    request.onerror = function () { if (first) askForCode('Could not reach the photos. Check the TV is online, then try again.'); };
+    request.send();
+  }
+
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i -= 1) { var j = Math.floor(Math.random() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+    return list;
+  }
+
+  function start() {
+    app.innerHTML = '<div class="layer" id="l0"><div class="glow"></div><div class="shade"></div><div class="photo"></div><div class="caption"></div></div>' +
+      '<div class="layer" id="l1"><div class="glow"></div><div class="shade"></div><div class="photo"></div><div class="caption"></div></div>' +
+      '<div class="clock" id="clock"></div><div class="hint" id="hint">Press OK for full screen &nbsp;·&nbsp; ◀ ▶ to move &nbsp;·&nbsp; ▶‖ to pause</div><div class="paused" id="paused" style="display:none">Paused</div>';
+    layers = [document.getElementById('l0'), document.getElementById('l1')];
+    setTimeout(function () { var h = document.getElementById('hint'); if (h) h.className = 'hint is-gone'; }, 9000);
+    tick(); setInterval(tick, 15000);
+    show(0);
+  }
+
+  function tick() {
+    var el = document.getElementById('clock');
+    if (el) el.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function dateLine(local) {
+    if (!local || !/^\d{4}-\d{2}-\d{2}/.test(local)) return '';
+    var d = new Date(Number(local.slice(0, 4)), Number(local.slice(5, 7)) - 1, Number(local.slice(8, 10)));
+    return d.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+  }
+
+  // Each photo is loaded before it is shown, so the TV never fades into a half-drawn picture.
+  function show(step) {
+    clearTimeout(timer);
+    if (!frame) return;
+    position = (position + step + order.length) % order.length;
+    var photo = frame.photos[order[position]];
+    var img = new Image();
+    img.onload = img.onerror = function () {
+      var next = layers[1 - front];
+      next.querySelector('.glow').style.backgroundImage = photo.glowPath ? 'url("' + fileUrl(photo.glowPath) + '")' : 'none';
+      next.querySelector('.glow').style.backgroundColor = photo.color || '#000';
+      var picture = next.querySelector('.photo');
+      picture.style.transition = 'none';
+      picture.style.transform = 'scale(1)';
+      picture.style.backgroundImage = 'url("' + img.src + '")';
+      // Drift towards a different corner each time, very slowly.
+      picture.style.transformOrigin = ['30% 30%', '70% 30%', '30% 70%', '70% 70%', '50% 50%'][position % 5];
+      next.querySelector('.caption').innerHTML = (frame.name || photo.age ? '<strong>' + esc([frame.name, photo.age].filter(Boolean).join(' · ')) + '</strong>' : '') + '<span>' + esc(dateLine(photo.takenAt)) + '</span>';
+      void picture.offsetWidth;
+      picture.style.transition = '';
+      picture.style.transform = '';
+      layers[front].className = 'layer';
+      next.className = 'layer is-on';
+      front = 1 - front;
+      // Warm up the one after.
+      var after = frame.photos[order[(position + 1) % order.length]];
+      if (after) { var pre = new Image(); pre.src = fileUrl(after.path); }
+      if (!paused) timer = setTimeout(function () { show(1); }, SHOW_FOR);
+    };
+    img.src = fileUrl(photo.path);
+  }
+
+  function fullScreen() {
+    var root = document.documentElement;
+    var go = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+    if (go && !(document.fullscreenElement || document.webkitFullscreenElement)) { try { var r = go.call(root); if (r && r.catch) r.catch(function () {}); } catch (e) { /* not allowed here */ } }
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (!layers.length) return;
+    var key = event.key || '';
+    var k = event.keyCode;
+    if (key === 'Enter' || k === 13) { fullScreen(); event.preventDefault(); }
+    else if (key === 'ArrowRight' || k === 39 || k === 417) { show(1); event.preventDefault(); }
+    else if (key === 'ArrowLeft' || k === 37 || k === 412) { show(-1); event.preventDefault(); }
+    else if (key === ' ' || key === 'MediaPlayPause' || k === 415 || k === 19 || k === 10252) {
+      paused = !paused;
+      document.getElementById('paused').style.display = paused ? 'block' : 'none';
+      if (paused) clearTimeout(timer); else timer = setTimeout(function () { show(1); }, 1500);
+      event.preventDefault();
+    }
+  });
+  document.addEventListener('click', function () { if (layers.length) fullScreen(); });
+
+  // Keep the TV awake: some TVs dim or show their own screensaver when nothing is "playing".
+  var keep = document.getElementById('keep');
+  function nudge() { if (keep && keep.paused) { var p = keep.play(); if (p && p.catch) p.catch(function () {}); } }
+  setInterval(nudge, 60000); document.addEventListener('keydown', nudge);
+  if (navigator.wakeLock && navigator.wakeLock.request) { try { navigator.wakeLock.request('screen').catch(function () {}); } catch (e) { /* not supported */ } }
+
+  // New photos arrive overnight. Check every few hours, and start fresh each morning so the TV never runs out of memory.
+  setInterval(function () { if (code) load(false); }, 3 * 60 * 60 * 1000);
+  setInterval(function () { var now = new Date(); if (now.getHours() === 4 && now.getMinutes() < 16) location.reload(); }, 15 * 60 * 1000);
+
+  if (!code) {
+    var saved = store('journey-tv-code');
+    if (saved && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(saved)) { location.replace('/tv/' + saved); return; }
+    return askForCode('');
+  }
+  load(true);
+})();
+</script>
+</body>
+</html>
