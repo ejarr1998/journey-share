@@ -1,89 +1,403 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome to Firebase Hosting</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0e14">
+<title>Shared photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14; --raise: #141925; --raise-2: #1b2130; --line: rgba(255,255,255,.08);
+    --ink: #eef2f8; --dim: #9aa5b8; --faint: #6b7588; --accent: #6aa9f2; --accent-ink: #08111e;
+    --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --pad: clamp(16px, 4vw, 40px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  [hidden] { display: none !important; }
 
-    <!-- update the version number as needed -->
-    <script defer src="/__/firebase/13.4.0/firebase-app-compat.js"></script>
-    <!-- include only the Firebase features as you need -->
-    <script defer src="/__/firebase/13.4.0/firebase-auth-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-firestore-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-functions-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-messaging-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-storage-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-analytics-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-remote-config-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-performance-compat.js"></script>
-    <!-- 
-      initialize the SDK after all desired features are loaded, set useEmulator to false
-      to avoid connecting the SDK to running emulators.
-    -->
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+  .page { max-width: 1240px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) var(--pad) calc(env(safe-area-inset-bottom) + 120px); }
+  .eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font: 400 clamp(32px, 7vw, 56px)/1.05 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .meta { margin: 12px 0 0; color: var(--dim); font-size: 14px; }
+  .note { margin: 18px 0 0; max-width: 62ch; color: var(--ink); font: 400 17px/1.55 var(--serif); white-space: pre-wrap; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 26px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 999px; background: var(--raise-2); color: var(--ink); font-weight: 500; font-size: 14px; text-decoration: none; }
+  .pill.is-primary { background: var(--accent); color: var(--accent-ink); }
+  .pill svg { width: 17px; height: 17px; }
 
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
-      @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
+  .grid { position: relative; }
+  .row { display: flex; gap: 4px; margin-bottom: 4px; }
+  .tile { position: relative; overflow: hidden; border-radius: 6px; background: var(--raise); flex: none; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
+  .tile img.is-in { opacity: 1; }
+  .tile .play { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px; background: rgba(8,12,20,.6); color: #fff; font-size: 12px; font-weight: 500; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .tile .play svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+  .tile .pick { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(8,12,20,.25); display: none; place-items: center; }
+  .selecting .tile .pick { display: grid; }
+  .tile.is-picked .pick { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tile.is-picked .pick svg { width: 14px; height: 14px; stroke-width: 3; }
+  .tile:not(.is-picked) .pick svg { display: none; }
+  .selecting .tile.is-picked img { transform: scale(.92); border-radius: 6px; }
+  .tile img { transition: opacity .3s, transform .15s; }
+
+  .panel { margin: 0 0 22px; padding: 16px 18px; border-radius: 16px; background: var(--raise); }
+  .panel h2 { margin: 0 0 4px; font: 500 15px/1.4 var(--sans); }
+  .panel p { margin: 0; color: var(--dim); font-size: 14px; }
+  .panel .files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px var(--pad) calc(env(safe-area-inset-bottom) + 12px); background: rgba(11,14,20,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .bar span { flex: 1; color: var(--dim); font-size: 14px; }
+
+  .message { min-height: 70vh; display: grid; place-content: center; text-align: center; gap: 10px; padding: 0 var(--pad); }
+  .message h1 { font-size: clamp(28px, 6vw, 40px); }
+  .message p { margin: 0 auto; max-width: 38ch; color: var(--dim); }
+
+  .viewer { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .viewer-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px; background: linear-gradient(rgba(0,0,0,.55), transparent); }
+  .viewer-top span { flex: 1; text-align: center; color: rgba(255,255,255,.8); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #fff; text-decoration: none; }
+  .icon:hover { background: rgba(255,255,255,.1); }
+  .stage { position: relative; flex: 1; overflow: hidden; }
+  .track { position: absolute; inset: 0; display: flex; will-change: transform; }
+  .slide { flex: 0 0 100%; height: 100%; display: grid; place-items: center; }
+  .slide img, .slide video { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .slide video { width: 100%; height: 100%; background: #000; }
+  .nav { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(20,25,37,.6); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .nav.prev { left: 16px; } .nav.next { right: 16px; }
+  @media (hover: none) { .nav { display: none; } }
+
+  .sheet-wrap { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: grid; align-items: end; justify-items: center; }
+  .sheet { width: min(560px, 100%); padding: 22px var(--pad) calc(env(safe-area-inset-bottom) + 22px); border-radius: 22px 22px 0 0; background: var(--raise); }
+  @media (min-width: 700px) { .sheet-wrap { align-items: center; } .sheet { border-radius: 22px; } }
+  .sheet h2 { margin: 0 0 6px; font: 400 26px/1.15 var(--serif); }
+  .sheet p { margin: 0 0 16px; color: var(--dim); font-size: 14px; }
+  .sheet label { display: block; margin: 0 0 6px; color: var(--dim); font-size: 13px; }
+  .sheet input, .sheet textarea { width: 100%; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; }
+  .sheet textarea { min-height: 84px; resize: vertical; }
+  .sheet .row-end { display: flex; justify-content: flex-end; gap: 10px; }
+  .error { color: #ff9b8f; font-size: 14px; margin: 0 0 12px; }
+  .foot { margin-top: 36px; color: var(--faint); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<main class="page" id="app"><div class="message"><p>Opening…</p></div></main>
+
+<script>
+(() => {
+  'use strict';
+  const PROJECT = 'journey-share-a35f9';
+  const DB = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+  const app = document.getElementById('app');
+  const token = (location.pathname.match(/^\/s\/([A-Za-z0-9_-]{20,64})\/?$/) || [])[1] || '';
+
+  const icons = {
+    download: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+    stack: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M8 4h8"/></svg>',
+  };
+  const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Firestore's REST answers come typed; turn them into plain values.
+  function value(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return Number(v.integerValue);
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('nullValue' in v) return null;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(value);
+    if ('mapValue' in v) return fields(v.mapValue.fields);
+    return null;
+  }
+  const fields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, value(v)]));
+  const fileUrl = (bucket, path) => `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media`;
+
+  function message(title, body) {
+    document.title = title;
+    app.innerHTML = `<div class="message"><h1>${esc(title)}</h1><p>${esc(body)}</p></div>`;
+  }
+
+  const longDate = (iso) => new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
+  const eventLabel = (day) => {
+    if (!day) return '';
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T12:00:00` : day);
+    return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' }).format(date);
+  };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const duration = (ms) => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  // The requests this phone has sent for this link, so it can show the answers when they come.
+  const askedKey = `journey-asked:${token}`;
+  const asked = () => { try { return JSON.parse(localStorage.getItem(askedKey) || '[]'); } catch { return []; } };
+  const remember = (id) => { try { localStorage.setItem(askedKey, JSON.stringify([...new Set([...asked(), id])])); } catch { /* private mode: the answer is just not remembered */ } };
+
+  let share = null;
+  let selecting = false;
+  const picked = new Set();
+
+  async function load() {
+    if (!token) return message('Shared photos', 'Open the link you were sent to see the photos.');
+    let response;
+    try { response = await fetch(`${DB}/shares/${token}`); } catch { return message('No connection', 'Check your connection and try again.'); }
+    if (response.status === 403 || response.status === 404) return message('This link has ended', 'Shared photos stay here for two weeks. Ask for a new link if you still need them.');
+    if (!response.ok) return message('Something went wrong', 'Please try again in a moment.');
+    share = fields((await response.json()).fields);
+    share.media = (share.media || []).filter((item) => item && item.path);
+    render();
+    void checkRequests();
+  }
+
+  function render() {
+    const photos = share.media.filter((m) => m.kind !== 'video').length;
+    const videos = share.media.length - photos;
+    const counts = [photos ? plural(photos, 'photo', 'photos') : '', videos ? plural(videos, 'video', 'videos') : ''].filter(Boolean).join(', ');
+    const when = eventLabel(share.eventDate);
+    document.title = share.title || 'Shared photos';
+    app.innerHTML = `
+      <p class="eyebrow">${esc(share.from ? `From ${share.from}` : 'Shared with you')}</p>
+      <h1>${esc(share.title)}</h1>
+      <p class="meta">${esc([when, counts].filter(Boolean).join(' · '))}</p>
+      ${share.description ? `<p class="note">${esc(share.description)}</p>` : ''}
+      <div class="actions">
+        ${share.allowDownloads && share.zipPath ? `<a class="pill is-primary" href="${fileUrl(share.bucket, share.zipPath)}">${icons.download} Save all</a>` : ''}
+        ${share.allowOriginalRequests ? `<button type="button" class="pill" id="ask">${icons.spark} Ask for full quality</button>` : ''}
+      </div>
+      <div id="answers"></div>
+      <div class="grid" id="grid"></div>
+      <p class="foot">Here until ${esc(longDate(share.expiresAt))}</p>
+      <div class="bar" id="bar" hidden><span id="bar-text"></span><button type="button" class="pill" id="bar-cancel">Cancel</button><button type="button" class="pill is-primary" id="bar-go">Ask</button></div>`;
+    document.getElementById('ask')?.addEventListener('click', () => setSelecting(true));
+    document.getElementById('bar-cancel').addEventListener('click', () => setSelecting(false));
+    document.getElementById('bar-go').addEventListener('click', () => picked.size && openAsk());
+    layout();
+  }
+
+  // Justified rows: every photo keeps its shape, rows fill the width, nothing is cropped much.
+  let lastWidth = 0;
+  function layout() {
+    const grid = document.getElementById('grid');
+    if (!grid) return;
+    const width = grid.clientWidth;
+    lastWidth = width;
+    const gap = 4;
+    const target = width < 600 ? 150 : width < 1000 ? 210 : 260;
+    const ratio = (m) => (m.width && m.height ? Math.max(0.4, Math.min(3, m.width / m.height)) : 1);
+    const rows = [];
+    let row = [];
+    let sum = 0;
+    share.media.forEach((item, index) => {
+      row.push(index); sum += ratio(item);
+      if ((width - gap * (row.length - 1)) / sum <= target) { rows.push({ row, sum, full: true }); row = []; sum = 0; }
+    });
+    if (row.length) rows.push({ row, sum, full: false });
+    grid.innerHTML = rows.map(({ row, sum, full }) => {
+      const height = full ? (width - gap * (row.length - 1)) / sum : Math.min(target, (width - gap * (row.length - 1)) / sum);
+      return `<div class="row">${row.map((index) => {
+        const item = share.media[index];
+        const w = Math.floor(height * ratio(item));
+        const cover = item.kind === 'video' ? item.posterPath : item.path;
+        return `<button type="button" class="tile ${picked.has(item.id) ? 'is-picked' : ''}" data-index="${index}" style="width:${w}px;height:${Math.round(height)}px" aria-label="${item.kind === 'video' ? 'Play video' : 'Open photo'} ${index + 1}">
+          ${cover ? `<img alt="" loading="${index < 12 ? 'eager' : 'lazy'}" decoding="async" src="${fileUrl(share.bucket, cover)}" onload="this.classList.add('is-in')">` : ''}
+          ${item.kind === 'video' ? `<span class="play">${icons.play}${esc(duration(item.durationMs))}</span>` : ''}
+          <span class="pick" aria-hidden="true">${icons.check}</span></button>`;
+      }).join('')}</div>`;
+    }).join('');
+    grid.querySelectorAll('.tile').forEach((tile) => tile.addEventListener('click', () => {
+      const item = share.media[Number(tile.dataset.index)];
+      if (!selecting) return openViewer(Number(tile.dataset.index));
+      picked.has(item.id) ? picked.delete(item.id) : picked.add(item.id);
+      tile.classList.toggle('is-picked', picked.has(item.id));
+      updateBar();
+    }));
+  }
+  let resizeTimer = 0;
+  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { const g = document.getElementById('grid'); if (share && g && g.clientWidth !== lastWidth) layout(); }, 120); });
+
+  function setSelecting(on) {
+    selecting = on;
+    if (!on) picked.clear();
+    app.classList.toggle('selecting', on);
+    document.getElementById('bar').hidden = !on;
+    document.querySelectorAll('.tile.is-picked').forEach((tile) => { if (!on) tile.classList.remove('is-picked'); });
+    updateBar();
+  }
+  function updateBar() {
+    const text = document.getElementById('bar-text');
+    if (!text) return;
+    text.textContent = picked.size ? `${plural(picked.size, 'photo', 'photos')} chosen` : 'Tap the ones you want in full quality';
+    document.getElementById('bar-go').disabled = !picked.size;
+    document.getElementById('bar-go').style.opacity = picked.size ? '1' : '.5';
+  }
+
+  function openAsk() {
+    const wrap = document.createElement('div');
+    wrap.className = 'sheet-wrap';
+    wrap.innerHTML = `<form class="sheet" novalidate>
+      <h2>Ask for full quality</h2>
+      <p>${esc(share.from || 'They')} will get your request. Nothing is sent until they say yes, and the full-size ${picked.size === 1 ? 'copy shows' : 'copies show'} up right here.</p>
+      <label for="ask-name">Your name</label><input id="ask-name" maxlength="80" autocomplete="name" required>
+      <label for="ask-note">A note (optional)</label><textarea id="ask-note" maxlength="500"></textarea>
+      <p class="error" hidden></p>
+      <div class="row-end"><button type="button" class="pill" data-close>Cancel</button><button type="submit" class="pill is-primary">Send request</button></div></form>`;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.addEventListener('click', (event) => { if (event.target === wrap || event.target.closest('[data-close]')) close(); });
+    const form = wrap.querySelector('form');
+    const name = form.querySelector('#ask-name');
+    try { name.value = localStorage.getItem('journey-name') || ''; } catch { /* fine */ }
+    setTimeout(() => name.focus(), 50);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const error = form.querySelector('.error');
+      if (!name.value.trim()) { error.textContent = 'Add your name so they know who is asking.'; error.hidden = false; return; }
+      const button = form.querySelector('[type=submit]');
+      button.disabled = true; button.textContent = 'Sending…';
+      const body = { fields: {
+        mediaIds: { arrayValue: { values: [...picked].map((id) => ({ stringValue: id })) } },
+        name: { stringValue: name.value.trim().slice(0, 80) },
+        note: { stringValue: form.querySelector('#ask-note').value.trim().slice(0, 500) },
+        status: { stringValue: 'pending' },
+      } };
+      try {
+        const response = await fetch(`${DB}/shares/${token}/requests`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!response.ok) throw new Error();
+        const saved = await response.json();
+        remember(saved.name.split('/').pop());
+        try { localStorage.setItem('journey-name', name.value.trim()); } catch { /* fine */ }
+        close();
+        setSelecting(false);
+        void checkRequests();
+      } catch {
+        error.textContent = 'That did not send. Please try again.'; error.hidden = false;
+        button.disabled = false; button.textContent = 'Send request';
       }
-    </style>
-  </head>
-  <body>
-    <div id="message">
-      <h2>Welcome</h2>
-      <h1>Firebase Hosting Setup Complete</h1>
-      <p>You're seeing this because you've successfully setup Firebase Hosting. Now it's time to go build something extraordinary!</p>
-      <a target="_blank" href="https://firebase.google.com/docs/hosting/">Open Hosting Documentation</a>
-    </div>
-    <p id="load">Firebase SDK Loading&hellip;</p>
+    });
+  }
 
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const loadEl = document.querySelector('#load');
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
-        // // The Firebase SDK is initialized and available here!
-        //
-        // firebase.auth().onAuthStateChanged(user => { });
-        // firebase.database().ref('/path/to/ref').on('value', snapshot => { });
-        // firebase.firestore().doc('/foo/bar').get().then(() => { });
-        // firebase.functions().httpsCallable('yourFunction')().then(() => { });
-        // firebase.messaging().requestPermission().then(() => { });
-        // firebase.storage().ref('/path/to/ref').getDownloadURL().then(() => { });
-        // firebase.analytics(); // call to activate
-        // firebase.analytics().logEvent('tutorial_completed');
-        // firebase.performance(); // call to activate
-        //
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
+  // Show what happened to anything this phone asked for.
+  async function checkRequests() {
+    const box = document.getElementById('answers');
+    if (!box) return;
+    const ids = asked();
+    if (!ids.length) { box.innerHTML = ''; return; }
+    const answers = (await Promise.all(ids.map(async (id) => {
+      try { const r = await fetch(`${DB}/shares/${token}/requests/${id}`); return r.ok ? { id, ...fields((await r.json()).fields) } : null; } catch { return null; }
+    }))).filter(Boolean);
+    box.innerHTML = answers.map((answer) => {
+      const count = plural((answer.mediaIds || []).length, 'photo', 'photos');
+      if (answer.status === 'approved') {
+        const files = (answer.originals || []).map((file, i) => `<a class="pill" href="${fileUrl(share.bucket, file.path)}">${icons.download} ${esc(file.fileName || `Photo ${i + 1}`)}</a>`).join('');
+        return `<section class="panel"><h2>Your full-quality ${(answer.mediaIds || []).length === 1 ? 'copy is' : 'copies are'} ready</h2><p>Saved until ${esc(longDate(share.expiresAt))}.</p><div class="files">${files}</div></section>`;
+      }
+      if (answer.status === 'declined') return `<section class="panel"><h2>Not this time</h2><p>Your request for ${count} was not approved.</p></section>`;
+      return `<section class="panel"><h2>Request sent</h2><p>Waiting for ${esc(share.from || 'them')} to say yes to ${count}. You can close this page and come back.</p></section>`;
+    }).join('');
+    if (answers.some((a) => a.status === 'pending')) setTimeout(() => void checkRequests(), 30_000);
+  }
 
-        try {
-          let app = firebase.app();
-          let features = [
-            'auth', 
-            'database', 
-            'firestore',
-            'functions',
-            'messaging', 
-            'storage', 
-            'analytics', 
-            'remoteConfig',
-            'performance',
-          ].filter(feature => typeof app[feature] === 'function');
-          loadEl.textContent = `Firebase SDK loaded with ${features.join(', ')}`;
-        } catch (e) {
-          console.error(e);
-          loadEl.textContent = 'Error loading the Firebase SDK, check the console.';
-        }
-      });
-    </script>
-  </body>
+  // The viewer: swipe or use the arrows, pull down or press Escape to close.
+  function openViewer(start) {
+    let index = start;
+    const items = share.media;
+    const viewer = document.createElement('div');
+    viewer.className = 'viewer';
+    viewer.setAttribute('role', 'dialog');
+    viewer.setAttribute('aria-modal', 'true');
+    viewer.innerHTML = `<div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span></span>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<i class="icon"></i>'}</div>
+      <div class="stage"><div class="track"></div><button type="button" class="nav prev" aria-label="Previous">${icons.left}</button><button type="button" class="nav next" aria-label="Next">${icons.right}</button></div>`;
+    document.body.appendChild(viewer);
+    document.body.style.overflow = 'hidden';
+    const track = viewer.querySelector('.track');
+    const counter = viewer.querySelector('.viewer-top span');
+    const save = viewer.querySelector('[data-save]');
+
+    const slide = (i) => {
+      const item = items[i];
+      if (!item) return '<div class="slide"></div>';
+      const src = fileUrl(share.bucket, item.path);
+      return item.kind === 'video'
+        ? `<div class="slide"><video src="${src}" ${item.posterPath ? `poster="${fileUrl(share.bucket, item.posterPath)}"` : ''} controls playsinline preload="metadata"></video></div>`
+        : `<div class="slide"><img src="${src}" alt="" decoding="async"></div>`;
+    };
+    function show(next) {
+      index = Math.max(0, Math.min(items.length - 1, next));
+      track.innerHTML = slide(index - 1) + slide(index) + slide(index + 1);
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(-100%)';
+      counter.textContent = `${index + 1} of ${items.length}`;
+      if (save) save.href = fileUrl(share.bucket, items[index].path);
+      viewer.querySelector('.prev').style.visibility = index > 0 ? 'visible' : 'hidden';
+      viewer.querySelector('.next').style.visibility = index < items.length - 1 ? 'visible' : 'hidden';
+      const video = track.children[1].querySelector('video');
+      if (video) video.play().catch(() => {});
+    }
+    function go(step) {
+      const next = index + step;
+      if (next < 0 || next >= items.length) { track.style.transition = 'transform .25s ease'; track.style.transform = 'translateX(-100%)'; return; }
+      track.style.transition = 'transform .25s ease';
+      track.style.transform = `translateX(${-100 - step * 100}%)`;
+      track.addEventListener('transitionend', () => show(next), { once: true });
+    }
+    function close() {
+      removeEventListener('keydown', keys);
+      document.body.style.overflow = '';
+      viewer.remove();
+    }
+    const keys = (event) => {
+      if (event.key === 'Escape') close();
+      else if (event.key === 'ArrowLeft') go(-1);
+      else if (event.key === 'ArrowRight') go(1);
+    };
+    addEventListener('keydown', keys);
+    viewer.querySelector('[data-close]').addEventListener('click', close);
+    viewer.querySelector('.prev').addEventListener('click', () => go(-1));
+    viewer.querySelector('.next').addEventListener('click', () => go(1));
+
+    // Touch: sideways moves between photos, downwards closes. Video controls keep their own taps.
+    let startX = 0; let startY = 0; let dx = 0; let dy = 0; let axis = ''; let dragging = false;
+    const stage = viewer.querySelector('.stage');
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' || event.target.closest('video')) return;
+      dragging = true; axis = ''; dx = dy = 0; startX = event.clientX; startY = event.clientY;
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      dx = event.clientX - startX; dy = event.clientY - startY;
+      if (!axis && Math.hypot(dx, dy) > 8) axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (axis === 'x') { track.style.transition = 'none'; track.style.transform = `translateX(calc(-100% + ${dx}px))`; }
+      if (axis === 'y' && dy > 0) { track.style.transition = 'none'; track.style.transform = `translate(-100%, ${dy}px)`; viewer.style.background = `rgba(0,0,0,${Math.max(0.3, 1 - dy / 400)})`; }
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      viewer.style.background = '';
+      if (axis === 'x' && Math.abs(dx) > Math.min(90, stage.clientWidth * 0.18)) go(dx < 0 ? 1 : -1);
+      else if (axis === 'y' && dy > 110) close();
+      else { track.style.transition = 'transform .2s ease'; track.style.transform = 'translateX(-100%)'; }
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    show(index);
+  }
+
+  load();
+})();
+</script>
+</body>
 </html>

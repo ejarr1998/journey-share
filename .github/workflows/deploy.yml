@@ -1,0 +1,47 @@
+# Every push to main puts the family gallery live.
+# Rules go first; the site always deploys afterwards and publishes /deploy.json,
+# which says whether the rules made it, so a failure is visible without opening Actions.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: journey-share-a35f9
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/../deploy-key.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JOURNEY_SHARE_A35F9 }}
+        run: printf '%s' "$KEY" > "$GOOGLE_APPLICATION_CREDENTIALS"
+      - name: Security rules
+        id: rules
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npx --yes firebase-tools@14 deploy --only firestore:rules,storage --project "$PROJECT" --non-interactive 2>&1 | tee "$RUNNER_TEMP/rules.log"
+      - name: Deploy report
+        env:
+          RULES: ${{ steps.rules.outcome }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const log = fs.existsSync(process.argv[1]) ? fs.readFileSync(process.argv[1], "utf8") : "";
+            const tail = log.split("\n").filter(Boolean).slice(-25).join("\n").replace(/[A-Za-z0-9_-]{40,}/g, "…");
+            fs.writeFileSync("public/deploy.json", JSON.stringify({ commit: process.env.GITHUB_SHA, at: new Date().toISOString(), rules: process.env.RULES, rulesLog: process.env.RULES === "success" ? "" : tail }, null, 2));
+          ' "$RUNNER_TEMP/rules.log"
+      - name: Site
+        run: npx --yes firebase-tools@14 deploy --only hosting --project "$PROJECT" --non-interactive
+      - name: Forget the key
+        if: always()
+        run: rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Photos for a link can be fetched by their exact address until the link's end date,
+// which Journey stamps on every file. Nothing can be listed, and only Journey writes.
+// Journey also deletes every file when a link ends or is turned off.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /shares/{token}/{file=**} {
+      allow get: if request.time < timestamp.value(int(resource.metadata.expiresAtMs));
+    }
+  }
+}

@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// The family gallery. Only Journey (the home server, with its private key) writes links;
+// the key bypasses these rules. Visitors can read one link if they know its long random
+// address, never list links, and can ask for full-quality copies while the link is live.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function share(token) {
+      return get(/databases/$(database)/documents/shares/$(token)).data;
+    }
+    function live(token) {
+      return share(token).revoked == false && share(token).expiresAt > request.time;
+    }
+
+    match /shares/{token} {
+      allow get: if resource.data.revoked == false && resource.data.expiresAt > request.time;
+
+      match /requests/{requestId} {
+        // Whoever asked keeps the request's id on their phone and checks back for the answer.
+        allow get: if live(token);
+        allow create: if live(token)
+          && share(token).allowOriginalRequests == true
+          && request.resource.data.keys().hasOnly(['mediaIds', 'note', 'name', 'status'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.mediaIds is list
+          && request.resource.data.mediaIds.size() > 0
+          && request.resource.data.mediaIds.size() <= 100
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.note is string && request.resource.data.note.size() <= 500;
+      }
+    }
+  }
+}
