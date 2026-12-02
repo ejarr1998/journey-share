@@ -179,6 +179,11 @@
   .nav:hover { background: rgba(26,32,48,.85); }
   .nav.prev { left: 20px; } .nav.next { right: 20px; }
   .viewer.is-calm .nav { opacity: 0; pointer-events: none; }
+  .viewer-bottom { pointer-events: none; }
+  .viewer-bottom .film { pointer-events: auto; }
+  .viewer.is-video .viewer-bottom { display: none; }
+  .viewer.is-video .viewer-top { background: linear-gradient(rgba(0,0,0,.5), transparent); }
+  .slide video { position: relative; z-index: 2; }
   @media (hover: none) { .nav { display: none; } }
 
   /* Ended or missing */
@@ -531,6 +536,8 @@
       track.style.transform = 'translateX(-100%)';
       zoom = { scale: 1, x: 0, y: 0 };
       const item = items[index];
+      viewer.classList.toggle('is-video', item.kind === 'video');
+      viewer.classList.remove('is-calm');
       glow.style.backgroundImage = `url("${small(item)}")`;
       count.textContent = `${index + 1} of ${items.length}`;
       const date = taken(item.takenAt);
