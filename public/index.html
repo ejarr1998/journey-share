@@ -44,6 +44,8 @@
   .hero { position: relative; height: min(66vh, 640px); min-height: 400px; overflow: hidden; background: var(--hero-color, var(--raise)); }
   .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease), transform 2.4s var(--ease); }
   .hero img.is-in { opacity: 1; transform: scale(1); }
+  .hero[role=button] { cursor: zoom-in; }
+  .hero[role=button]:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,20,.35) 0%, rgba(11,14,20,0) 28%, rgba(11,14,20,.15) 52%, rgba(11,14,20,.92) 92%, var(--bg) 100%); }
   .hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0 var(--pad) clamp(28px, 5vw, 56px); max-width: 1320px; margin: 0 auto; }
   .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(11,14,20,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink); }
@@ -356,6 +358,16 @@
       </div>
       <div class="choose" id="choose" role="region" aria-label="Choose photos"><span id="choose-text"></span><button type="button" class="pill" id="choose-all">Select all</button><button type="button" class="pill" id="choose-cancel">Cancel</button><button type="button" class="pill is-primary" id="choose-go">Next</button></div>`;
 
+    // Tapping the cover opens that photo.
+    const heroBox = app.querySelector('.hero');
+    if (cover) {
+      heroBox.setAttribute('role', 'button');
+      heroBox.setAttribute('tabindex', '0');
+      heroBox.setAttribute('aria-label', 'Open the cover photo');
+      const openCover = () => { if (!selecting) openViewer(share.media.indexOf(cover)); };
+      heroBox.addEventListener('click', openCover);
+      heroBox.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCover(); } });
+    }
     const hero = app.querySelector('.hero img');
     if (hero) {
       hero.onload = () => {
@@ -369,7 +381,6 @@
     document.getElementById('choose-go').addEventListener('click', () => picked.size && openAsk());
 
     const topbar = document.getElementById('topbar');
-    const heroBox = app.querySelector('.hero');
     new IntersectionObserver(([entry]) => topbar.classList.toggle('is-shown', !entry.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(heroBox);
     layout();
   }
