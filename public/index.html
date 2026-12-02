@@ -21,7 +21,7 @@
     --bg: #0b0e14; --raise: #131823; --raise-2: #1a2030; --raise-3: #232a3c; --line: rgba(255,255,255,.07);
     --ink: #eef2f8; --dim: #a3adbf; --faint: #6b7588; --accent: #6aa9f2; --accent-ink: #07101d; --accent-soft: rgba(106,169,242,.14);
     --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --pad: clamp(16px, 4.2vw, 48px); --gap: 3px; --radius: 4px;
+    --pad: clamp(16px, 4.2vw, 48px); --gap: 2px; --radius: 0px;
     --ease: cubic-bezier(.2, .8, .2, 1);
   }
   * { box-sizing: border-box; }
@@ -41,22 +41,23 @@
   @keyframes shimmer { to { background-position: -150% 0; } }
 
   /* Cover */
-  .hero { position: relative; height: min(72vh, 720px); min-height: 420px; overflow: hidden; background: var(--hero-color, var(--raise)); }
+  .hero { position: relative; height: min(66vh, 640px); min-height: 400px; overflow: hidden; background: var(--hero-color, var(--raise)); }
   .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease), transform 2.4s var(--ease); }
   .hero img.is-in { opacity: 1; transform: scale(1); }
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,20,.35) 0%, rgba(11,14,20,0) 28%, rgba(11,14,20,.15) 52%, rgba(11,14,20,.92) 92%, var(--bg) 100%); }
   .hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 0 var(--pad) clamp(28px, 5vw, 56px); max-width: 1320px; margin: 0 auto; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(11,14,20,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--ink); }
   .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-  h1 { margin: 0; max-width: 18ch; font: 400 clamp(36px, 8.5vw, 76px)/1.02 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 0; color: var(--dim); font-size: 14.5px; }
+  h1 { margin: 0; max-width: 20ch; font: 600 clamp(34px, 8vw, 60px)/1.04 var(--sans); letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; }
+  .subtitle { margin: 8px 0 0; font: 500 clamp(17px, 3.6vw, 22px)/1.3 var(--sans); letter-spacing: -.01em; color: rgba(238,242,248,.88); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; color: var(--dim); font-size: 14px; }
   .meta span + span::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 14px 3px 0; border-radius: 50%; background: var(--faint); }
   .rise { opacity: 0; transform: translateY(14px); animation: rise .9s var(--ease) forwards; }
   .rise.d1 { animation-delay: .08s; } .rise.d2 { animation-delay: .16s; } .rise.d3 { animation-delay: .24s; }
   @keyframes rise { to { opacity: 1; transform: none; } }
 
   .page { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad) calc(env(safe-area-inset-bottom) + 120px); }
-  .note { margin: 0 0 28px; max-width: 60ch; padding-left: 18px; border-left: 2px solid var(--accent); color: var(--ink); font: 400 clamp(17px, 2.2vw, 20px)/1.55 var(--serif); white-space: pre-wrap; }
+  .note { margin: 0 0 24px; max-width: 60ch; color: var(--ink); font: 400 16.5px/1.6 var(--sans); white-space: pre-wrap; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
   .pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--raise-2); color: var(--ink); font-weight: 500; font-size: 14.5px; text-decoration: none; white-space: nowrap; transition: background .2s, transform .15s var(--ease); }
   .pill:hover { background: var(--raise-3); }
@@ -70,13 +71,14 @@
   /* Sticky bar once the cover scrolls away */
   .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) var(--pad) 10px; background: rgba(11,14,20,.82); backdrop-filter: saturate(1.4) blur(18px); -webkit-backdrop-filter: saturate(1.4) blur(18px); border-bottom: 1px solid var(--line); transform: translateY(-110%); transition: transform .35s var(--ease); }
   .topbar.is-shown { transform: none; }
-  .topbar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 17px/1.2 var(--serif); }
+  .topbar strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/1.2 var(--sans); letter-spacing: -.01em; }
   .icon-pill { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--raise-2); text-decoration: none; transition: background .2s; }
   .icon-pill:hover { background: var(--raise-3); }
   .icon-pill svg { width: 18px; height: 18px; }
 
   /* Days and the grid */
   .day { margin: 0 0 30px; }
+  @media (max-width: 700px) { #grid { margin: 0 calc(var(--pad) * -1); } .day h2 { padding-left: var(--pad); padding-right: var(--pad); } }
   .day h2 { position: sticky; top: calc(env(safe-area-inset-top) + 61px); z-index: 2; display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 6px 0; font: 500 16px/1.3 var(--sans); background: linear-gradient(var(--bg) 70%, transparent); }
   .day h2 small { color: var(--faint); font-size: 13px; font-weight: 400; }
   .row { display: flex; gap: var(--gap); margin-bottom: var(--gap); }
@@ -96,7 +98,7 @@
   .selecting .tile img { transition: transform .2s var(--ease), opacity .5s; }
   .tile.is-picked .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); transform: scale(1.06); }
   .tile.is-picked .check svg { opacity: 1; }
-  .selecting .tile.is-picked img { transform: scale(.9); border-radius: 6px; }
+  .selecting .tile.is-picked img { transform: scale(.88); }
   .selecting .tile.is-picked { background: var(--accent-soft); }
 
   /* Answers to requests */
@@ -144,7 +146,6 @@
   /* Viewer */
   .viewer { position: fixed; inset: 0; z-index: 60; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .25s; }
   .viewer.is-open { opacity: 1; }
-  .viewer-glow { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(50px) saturate(1.2); opacity: .35; transition: background-image .4s; }
   .viewer-top, .viewer-bottom { position: absolute; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 0 10px; transition: opacity .25s, transform .25s var(--ease); }
   .viewer-top { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); padding-bottom: 24px; background: linear-gradient(rgba(0,0,0,.6), transparent); }
   .viewer-bottom { bottom: 0; flex-direction: column; align-items: stretch; gap: 10px; padding-top: 40px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, rgba(0,0,0,.7)); }
@@ -167,7 +168,7 @@
   .slide .holder { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; transform-origin: center; will-change: transform; }
   .slide img { max-width: 100vw; max-height: 100vh; max-height: 100dvh; object-fit: contain; display: block; }
   .slide img.low { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(8px); transform: scale(1.02); }
-  .slide img.full { position: relative; z-index: 1; opacity: 0; transition: opacity .35s; }
+  .slide img.full { position: relative; z-index: 1; opacity: 0; transition: opacity .2s; }
   .slide img.full.is-in { opacity: 1; }
   .slide img.full.is-in + .spin { display: none; }
   .slide .holder:has(img.full.is-in) img.low { visibility: hidden; }
@@ -183,7 +184,9 @@
   .viewer-bottom .film { pointer-events: auto; }
   .viewer.is-video .viewer-bottom { display: none; }
   .viewer.is-video .viewer-top { background: linear-gradient(rgba(0,0,0,.5), transparent); }
-  .slide video { position: relative; z-index: 2; }
+  .slide video { position: relative; z-index: 2; touch-action: auto; }
+  .viewer-top [data-full] { display: none; }
+  .viewer.is-video .viewer-top [data-full] { display: grid; }
   @media (hover: none) { .nav { display: none; } }
 
   /* Ended or missing */
@@ -306,6 +309,8 @@
     const cover = share.media.find((m) => m.kind !== 'video') || share.media[0];
     const left = daysLeft(share.expiresAt);
     const canSaveAll = share.allowDownloads && share.zipPath;
+    const [lead, ...restParts] = String(share.title || 'Shared photos').split(' · ');
+    const rest = restParts.join(' · ');
     document.title = share.title || 'Shared photos';
 
     app.innerHTML = `
@@ -313,8 +318,9 @@
         ${cover ? `<img alt="" src="${small(cover)}" data-full="${cover.kind === 'video' ? '' : url(cover.path)}">` : ''}
         <div class="hero-text">
           <p class="eyebrow rise"><i></i>${esc(share.from ? `From ${share.from}` : 'Shared with you')}</p>
-          <h1 class="rise d1">${esc(share.title)}</h1>
-          <p class="meta rise d2">${[span, [photos ? plural(photos, 'photo', 'photos') : '', videos ? plural(videos, 'video', 'videos') : ''].filter(Boolean).join(' and ')].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</p>
+          <h1 class="rise d1">${esc(lead)}</h1>
+          ${rest ? `<p class="subtitle rise d1">${esc(rest)}</p>` : ''}
+          <p class="meta rise d2">${[rest ? '' : span, [photos ? plural(photos, 'photo', 'photos') : '', videos ? plural(videos, 'video', 'videos') : ''].filter(Boolean).join(' and ')].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</p>
         </div>
       </header>
       <div class="topbar" id="topbar"><strong>${esc(share.title)}</strong>
@@ -358,7 +364,7 @@
     if (!grid) return;
     const width = grid.clientWidth;
     lastWidth = width;
-    const gap = 3;
+    const gap = 2;
     const target = width < 520 ? 140 : width < 900 ? 200 : 250;
     const ratio = (m) => (m.width && m.height ? Math.max(0.5, Math.min(2.6, m.width / m.height)) : 1);
     let order = 0;
@@ -502,16 +508,14 @@
     viewer.setAttribute('role', 'dialog');
     viewer.setAttribute('aria-modal', 'true');
     viewer.setAttribute('aria-label', 'Photo viewer');
-    viewer.innerHTML = `<div class="viewer-glow"></div>
-      <div class="stage"><div class="track"></div></div>
-      <div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span class="count"></span>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<span class="icon"></span>'}</div>
+    viewer.innerHTML = `      <div class="stage"><div class="track"></div></div>
+      <div class="viewer-top"><button type="button" class="icon" data-close aria-label="Close">${icons.close}</button><span class="count"></span><button type="button" class="icon" data-full aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${share.allowDownloads ? `<a class="icon" data-save aria-label="Save this one">${icons.download}</a>` : '<span class="icon"></span>'}</div>
       <button type="button" class="nav prev" aria-label="Previous">${icons.left}</button><button type="button" class="nav next" aria-label="Next">${icons.right}</button>
       <div class="viewer-bottom"><div class="caption"></div><div class="film">${items.map((m, i) => `<button type="button" data-i="${i}" style="--c:${esc(m.color || '#222')}" aria-label="Go to ${i + 1}"><img alt="" loading="lazy" src="${small(m)}"></button>`).join('')}</div></div>`;
     document.body.appendChild(viewer);
     document.body.style.overflow = 'hidden';
     requestAnimationFrame(() => viewer.classList.add('is-open'));
     const track = viewer.querySelector('.track');
-    const glow = viewer.querySelector('.viewer-glow');
     const count = viewer.querySelector('.count');
     const caption = viewer.querySelector('.caption');
     const save = viewer.querySelector('[data-save]');
@@ -522,23 +526,36 @@
     const applyZoom = (animate) => { const h = holder(); if (!h) return; h.style.transition = animate ? 'transform .28s var(--ease)' : 'none'; h.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`; };
     const resetZoom = (animate) => { zoom = { scale: 1, x: 0, y: 0 }; applyZoom(animate); };
 
+    // Each slide is built once and kept, so moving between photos never reloads or re-fades one.
+    const made = new Map();
     const slide = (i) => {
       const item = items[i];
-      if (!item) return '<div class="slide"></div>';
-      if (item.kind === 'video') return `<div class="slide"><video src="${url(item.path)}" ${item.posterPath ? `poster="${url(item.posterPath)}"` : ''} controls playsinline preload="metadata"></video></div>`;
-      return `<div class="slide"><div class="holder"><img class="low" alt="" src="${small(item)}"><img class="full" alt="" decoding="async" src="${url(item.path)}" onload="this.classList.add('is-in')"><span class="spin"></span></div></div>`;
+      if (!item) { const empty = document.createElement('div'); empty.className = 'slide'; return empty; }
+      if (made.has(i)) return made.get(i);
+      const node = document.createElement('div');
+      node.className = 'slide';
+      if (item.kind === 'video') {
+        node.innerHTML = `<video src="${url(item.path)}" ${item.posterPath ? `poster="${url(item.posterPath)}"` : ''} controls playsinline preload="metadata" controlslist="nodownload"></video>`;
+      } else {
+        node.innerHTML = `<div class="holder"><img class="low" alt="" src="${small(item)}"><img class="full" alt="" decoding="async" src="${url(item.path)}"><span class="spin"></span></div>`;
+        const full = node.querySelector('.full');
+        const ready = () => full.classList.add('is-in');
+        if (full.complete && full.naturalWidth) ready(); else full.addEventListener('load', ready, { once: true });
+      }
+      made.set(i, node);
+      return node;
     };
     function show(next) {
       index = Math.max(0, Math.min(items.length - 1, next));
       track.querySelectorAll('video').forEach((v) => v.pause());
-      track.innerHTML = slide(index - 1) + slide(index) + slide(index + 1);
       track.style.transition = 'none';
+      track.replaceChildren(slide(index - 1), slide(index), slide(index + 1));
       track.style.transform = 'translateX(-100%)';
+      track.querySelectorAll('.holder').forEach((h) => { h.style.transition = 'none'; h.style.transform = ''; });
       zoom = { scale: 1, x: 0, y: 0 };
       const item = items[index];
       viewer.classList.toggle('is-video', item.kind === 'video');
       viewer.classList.remove('is-calm');
-      glow.style.backgroundImage = `url("${small(item)}")`;
       count.textContent = `${index + 1} of ${items.length}`;
       const date = taken(item.takenAt);
       caption.innerHTML = date ? `${esc(dayTitle(date))}<small>${esc(timeOf(date))}</small>` : '';
@@ -549,8 +566,8 @@
       film.querySelector('.is-on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
       const video = track.children[1]?.querySelector('video');
       if (video) video.play().catch(() => {});
-      // Warm up the next photo so swiping never waits.
-      [index + 1, index + 2].forEach((i) => { if (items[i] && items[i].kind !== 'video') { const pre = new Image(); pre.src = url(items[i].path); } });
+      // Build the next two ahead of time so their photos are already there when you swipe.
+      [index + 2, index - 2].forEach((i) => { if (items[i]) slide(i); });
     }
     function go(step) {
       const next = index + step;
@@ -558,7 +575,11 @@
       if (next < 0 || next >= items.length) { track.style.transition = 'transform .3s var(--ease)'; track.style.transform = 'translateX(-100%)'; return; }
       track.style.transition = reduceMotion ? 'none' : 'transform .32s var(--ease)';
       track.style.transform = `translateX(${-100 - step * 100}%)`;
-      if (reduceMotion) show(next); else track.addEventListener('transitionend', () => show(next), { once: true });
+      if (reduceMotion) return show(next);
+      let done = false;
+      const finish = () => { if (!done) { done = true; show(next); } };
+      track.addEventListener('transitionend', finish, { once: true });
+      setTimeout(finish, 420);
     }
     function close() {
       removeEventListener('keydown', keys);
@@ -575,6 +596,12 @@
     };
     addEventListener('keydown', keys);
     viewer.querySelector('[data-close]').addEventListener('click', close);
+    viewer.querySelector('[data-full]').addEventListener('click', () => {
+      const video = track.children[1]?.querySelector('video');
+      if (!video) return;
+      if (video.requestFullscreen) video.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
+      else video.webkitEnterFullscreen?.();
+    });
     viewer.querySelector('.prev').addEventListener('click', () => go(-1));
     viewer.querySelector('.next').addEventListener('click', () => go(1));
     film.addEventListener('click', (event) => { const b = event.target.closest('button'); if (b) show(Number(b.dataset.i)); });
@@ -584,7 +611,7 @@
     const pointers = new Map();
     let start = null; let axis = ''; let pinch = null; let lastTap = 0; let moved = false;
     stage.addEventListener('pointerdown', (event) => {
-      if (event.target.closest('video')) return;
+      if (event.target.closest('video')) { start = null; return; }
       stage.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       moved = false;
